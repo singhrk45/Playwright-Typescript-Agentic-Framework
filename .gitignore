@@ -1,0 +1,29 @@
+node_modules/
+dist/
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/blob-report/
+
+# Allure
+/allure-results/
+/allure-report/
+
+# Env — never commit real secrets
+.env
+.env.local
+.env.*.local
+
+# Saved auth session state — contains live cookies/tokens, never commit
+/src/config/.auth/*.json
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS / IDE
+.DS_Store
+.vscode/*
+!.vscode/extensions.json

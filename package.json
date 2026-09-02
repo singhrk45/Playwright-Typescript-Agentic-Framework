@@ -1,0 +1,60 @@
+{
+  "name": "singtel-unp-playwright-framework",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unified Playwright + TypeScript API + UI test automation framework",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node ./node_modules/@playwright/test/cli.js test",
+    "test:api": "node ./node_modules/@playwright/test/cli.js test --project=api",
+    "test:ui": "node ./node_modules/@playwright/test/cli.js test --project=ui-chrome",
+    "test:e2e": "node ./node_modules/@playwright/test/cli.js test --project=e2e-chrome",
+    "test:headed": "node ./node_modules/@playwright/test/cli.js test --project=ui-chrome --headed",
+    "test:debug": "node ./node_modules/@playwright/test/cli.js test --debug",
+    "test:visual": "node ./node_modules/@playwright/test/cli.js test --project=ui-chrome tests/ui/visual",
+    "test:visual:update": "node ./node_modules/@playwright/test/cli.js test --project=ui-chrome tests/ui/visual --update-snapshots",
+    "test:a11y": "node ./node_modules/@playwright/test/cli.js test --project=ui-chrome tests/ui/accessibility",
+    "test:mobile": "node ./node_modules/@playwright/test/cli.js test --project=mobile-chrome --project=mobile-safari",
+    "test:report": "node ./node_modules/@playwright/test/cli.js show-report",
+    "codegen": "node ./node_modules/@playwright/test/cli.js codegen",
+    "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit",
+    "lint": "node ./node_modules/eslint/bin/eslint.js .",
+    "lint:fix": "node ./node_modules/eslint/bin/eslint.js . --fix",
+    "format": "node ./node_modules/prettier/bin/prettier.cjs --write .",
+    "format:check": "node ./node_modules/prettier/bin/prettier.cjs --check .",
+    "prepare": "node -e \"console.log('Skipping Husky')\"",
+    "allure:generate": "allure generate ./allure-results --clean -o ./allure-report",
+    "allure:open": "allure open ./allure-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.62.1",
+    "@types/node": "^26.2.0",
+    "allure-commandline": "^2.43.0",
+    "allure-playwright": "^3.10.2",
+    "dotenv": "^17.4.2",
+    "eslint": "^10.8.1",
+    "eslint-config-prettier": "^10.1.8",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.3.0",
+    "prettier": "^3.9.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.67.0",
+    "winston": "^3.19.0",
+    "zod": "^4.4.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  }
+}
