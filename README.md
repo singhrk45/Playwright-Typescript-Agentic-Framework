@@ -248,13 +248,13 @@ src/
   utils/         — logger (Winston), retry helper, accessibility helper
   config/
     env.ts       — Zod-validated Config singleton
-    env/         — .env.dev / .env.staging / .env.prod (non-secret defaults)
+    env/         — .env.dev / .env.nonprod / .env.prod (non-secret defaults)
     .auth/       — saved storage-state sessions (gitignored contents)
 tests/
   setup/         — global auth setup (runs once, before dependent projects)
   api/           — API-only specs
   ui/            — UI-only specs, plus visual/ and accessibility/ subfolders
-  e2e/           — combined API-setup + UI-verification specs
+  e2e/           — combined API + UI verification specs
 ```
 
 **When you're ready to automate a real Singtel flow:** add a client under
@@ -266,24 +266,36 @@ the same pattern as the example `User*` files already there.
 
 ## 10. CI pipeline
 
-`.github/workflows/playwright.yml` runs on every push/PR: lint → typecheck →
-matrix test across all 5 projects (api, ui-chromium, ui-firefox, ui-webkit,
-e2e-chromium) → uploads the HTML report and Allure results as artifacts.
+`.github/workflows/playwright.yml` should run on every push/PR with the same
+project layout defined in `playwright.config.ts`: setup, api, ui-chrome,
+ui-firefox, ui-webkit, mobile-chrome, mobile-safari, and e2e-chrome.
+
+The CI flow is typically:
+- install dependencies
+- install Playwright browsers
+- lint and typecheck
+- run the API/UI/E2E matrix
+- publish the HTML report and Allure artifacts
 
 If your org uses Jenkins or Azure DevOps instead of GitHub Actions, the same
-three stages (lint/typecheck → install browsers → matrix test) translate
-directly — the commands are identical, only the YAML/pipeline syntax differs.
+stages still apply — only the pipeline syntax differs.
 
 ---
 
-## 11. Known limitation to flag honestly
+## 11. Current runtime reality and known limitations
 
-This scaffold was validated with TypeScript's compiler for structural
-correctness, but the example specs hit **public placeholder endpoints**
-(reqres.in, playwright.dev) since no real Singtel endpoint/UI was available
-yet. Once you provide the first real scenario to automate, replace the
-`User*` example files — the fixtures, config, and CI wiring underneath don't
-need to change.
+The project is structurally valid and the Playwright configuration is wired as
+expected, but the suite only runs successfully when the environment values are
+real and the local/CI machine is allowed to launch browsers.
+
+The most important runtime prerequisites are:
+- a valid `.env` override file or CI secret values
+- a reachable API/UI base URL for the target environment
+- browser execution allowed by the host OS or policy
+
+The example specs are not meant to run against placeholder values in a real
+environment; replace the env variables and service endpoints with your actual
+Singtel targets before treating the suite as production-ready.
 
 ---
 
@@ -294,7 +306,7 @@ need to change.
 | Logs in    | Once, before the whole project runs                                          | Once per test                                                                                                                   |
 | Speed      | Fastest — one login for the entire suite                                     | Slightly slower, but fully isolated                                                                                             |
 | Use when   | Most tests can safely share one session (read-only flows, browsing, viewing) | Tests mutate account-level state and would interfere with each other sharing a session (e.g. changing settings, placing orders) |
-| Wired into | `e2e-chromium` project (see `playwright.config.ts`)                          | Any spec that imports `test` from `@fixtures/auth.fixture` or `@fixtures/index`                                                 |
+| Wired into | `setup` + dependent browser projects in `playwright.config.ts`                 | Any spec that imports `test` from `@fixtures/auth.fixture` or `@fixtures/index`                                                 |
 
 Both log in via the **API**, never by driving a login form — faster, and not
 coupled to the login page's UI being stable.
