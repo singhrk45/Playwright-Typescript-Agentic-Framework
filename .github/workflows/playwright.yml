@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [api, ui-chromium, ui-firefox, ui-webkit, e2e-chromium]
+        project: [api, ui-chrome, ui-firefox, ui-webkit, e2e-chrome]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 // -----------------------------------------------------------------------------
 // Load Environment Variables
 // -----------------------------------------------------------------------------
-const testEnv = process.env.TEST_ENV ?? 'dev';
+const testEnv = process.env.TEST_ENV ?? 'nonprod';
 
 loadEnv({
   path: path.resolve(__dirname, `src/config/env/.env.${testEnv}`),

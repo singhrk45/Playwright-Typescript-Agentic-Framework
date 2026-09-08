@@ -1,9 +1,0 @@
-<component name="libraryTable">
-  <library name="xunit-xml-plugin-2.43.0">
-    <CLASSES>
-      <root url="jar://$PROJECT_DIR$/framework/node_modules/allure-commandline/dist/plugins/xunit-xml-plugin/xunit-xml-plugin-2.43.0.jar!/" />
-    </CLASSES>
-    <JAVADOC />
-    <SOURCES />
-  </library>
-</component>
