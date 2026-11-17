@@ -1,0 +1,737 @@
+# Wireframe - Story 08: Confirm or cancel an account change and see the outcome
+# Story:     docs/stories/cco-portal-frontend/08-confirm-cancel-and-see-action-outcome.md
+# Contract:  docs/proposed-frontend-backend-api.yaml -> POST /customers/{customerReference}/operations/{operation}/preview
+#            and POST /customers/{customerReference}/operations/{operation} (x-contract-status: proposed)
+#            Drawn for owner-to-user-downgrade (previewOwnerToUserDowngrade, downgradeOwnerToUser); login-delink shown where it differs.
+#            Not drawn: contact-mobile-deletion, standalone-profile-deletion (blocked-candidate-path, OQ-004, DEP-004/007).
+# Mock data: mock-api/data/customers.json, mock-api/data/userProfile.json, mock-api/routes/customers.mjs, mock-api/lib/operations.mjs, mock-api/lib/http.mjs
+# Preview:   d2 --watch docs/wireframes/08-confirm-cancel-and-see-action-outcome.d2
+# Export:    d2 docs/wireframes/08-confirm-cancel-and-see-action-outcome.d2 docs/wireframes/08-confirm-cancel-and-see-action-outcome.svg
+# Low-fidelity layout only: not a visual design, not an antd component choice, and not approved copy.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 40
+  }
+}
+
+direction: down
+
+classes: {
+  card: {
+    style: {fill: "#f6f8fa"; stroke: "#8c959f"; border-radius: 8; font-size: 20; bold: true}
+  }
+  screen: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; border-radius: 4; font-size: 14}
+  }
+  dialog: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 3; border-radius: 8; font-size: 15; bold: true}
+  }
+  bar: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13}
+  }
+  text: {
+    shape: text
+    style: {font-size: 14}
+  }
+  input: {
+    style: {fill: "#ffffff"; stroke: "#57606a"; border-radius: 2; font-size: 14; font-color: "#24292f"}
+  }
+  button: {
+    style: {fill: "#24292f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-secondary: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; font-color: "#24292f"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-busy: {
+    style: {fill: "#8c959f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; stroke-dash: 3}
+  }
+  button-disabled: {
+    style: {fill: "#eaeef2"; stroke: "#d0d7de"; font-color: "#8c959f"; border-radius: 4; font-size: 14; stroke-dash: 3}
+  }
+  error: {
+    style: {fill: "#ffebe9"; stroke: "#cf222e"; font-color: "#82071e"; font-size: 13}
+  }
+  success: {
+    style: {fill: "#dafbe1"; stroke: "#1a7f37"; font-color: "#033d12"; font-size: 13}
+  }
+  info: {
+    style: {fill: "#ddf4ff"; stroke: "#0969da"; font-color: "#0a3069"; font-size: 13}
+  }
+  warn: {
+    style: {fill: "#fff8c5"; stroke: "#9a6700"; font-color: "#4d2d00"; font-size: 13}
+  }
+  note: {
+    style: {fill: "#fffbdd"; stroke: "#d4a72c"; stroke-dash: 4; font-size: 13}
+  }
+  panel: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 4; font-size: 14; bold: true}
+  }
+  cell-head: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13; bold: true}
+  }
+  cell: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; font-size: 13}
+  }
+  ghost: {
+    style: {fill: "#ffffff"; stroke: "#8c959f"; stroke-dash: 4; font-color: "#57606a"; font-size: 13}
+  }
+}
+
+title: |md
+  # Story 08 - Confirm or cancel an account change and see the outcome (wireframe)
+  Shared dialog on `/customers/{customerReference}` - `POST .../operations/{operation}/preview` then `POST .../operations/{operation}` (proposed) - first delivered for story 12 (Owner to User) - values from `mock-api/` unless marked **PROPOSED**
+| {near: top-center}
+
+# --------------------------------------------------------------------------
+# Shared field annotations, story coverage, mock-data matrix and open questions
+# Tables hold plain text only: D2 over-sizes markdown tables that contain code spans.
+# --------------------------------------------------------------------------
+
+legend: Field annotations and mock data {
+  class: card
+  grid-columns: 2
+  grid-gap: 24
+
+  col_a: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    fields: |md
+      ### Field annotations
+      - **[A] Header** - existing `PortalHeader`: Singtel logo, "CCO Portal", *Sign out*
+      - **[1] Action control** -> `data.availableActions[]` of the profile (story 05)
+      - [1] Only "Change to User Level" is named by a story; other labels follow the story 05 wireframe (**PROPOSED**)
+      - [1] Path per value: `OWNER_TO_USER_DOWNGRADE` -> `owner-to-user-downgrade`
+      - [1] `CONTACT_EMAIL_CHANGE` -> `contact-email-change`; `LOGIN_DELINK` -> `login-delink`
+      - [1] Selecting it sends `POST .../operations/{operation}/preview`; nothing changes yet
+      - [1] Headers: `X-CSRF-TOKEN` and `If-Match` = the profile `ETag`; the downgrade has no body
+      - **[2] Confirmation dialog** - `role="dialog"`, `aria-modal`, labelled by its title
+      - [2] Focus moves to the title on open and returns to [1] on close; Esc acts as [6]
+      - **[3] Change summary** -> `data.subjectDisplay`, `data.impactSummary`, `data.impact[]`
+      - [3] `impact[]` rows are `item`, `before`, `after`; `after: null` reads "Removed" (**PROPOSED**)
+      - [3] Extra detail by action: `resultingRole` (downgrade), `newContactEmail` (email), `selectedLoginMasked` (delink)
+      - [3] Show only what the preview returns; the full login is not returned for delink
+      - **[4] Reason** -> confirm body `reason`; shown only when `data.requiresReason` is `true`, then required
+      - [4] `requiresReason: null` means unresolved (FR-048): no field; the mock accepts an optional `reason`
+      - **[5] Confirm** -> `POST .../operations/{operation}` with `X-CSRF-TOKEN`, `If-Match`, `Idempotency-Key`
+      - [5] Body `{ previewReference, reason? }`; `Idempotency-Key` format is **PROPOSED** (UUID v4)
+      - [5] One key per confirmation, reused on every retry of it
+      - [5] Disabled and busy from the first click until an outcome is shown; never re-enabled for a second send
+      - **[6] Cancel** -> closes the dialog; no request is sent (the contract has no cancel operation)
+      - [6] Disabled while [5] is in flight (BRULE-020)
+      - **[7] Status region** -> `role="status"` (progress, success) or `role="alert"` (failure)
+      - [7] Message text is **PROPOSED**: neither the contract nor the mock returns success or failure copy
+      - **[8] Action reference** -> `metadata.correlationReference` (contract `metadata.correlationId`)
+      - [8] Shown with every outcome; `data.operationReference` is optional and not in the mock
+      - **[9] Next step** -> `data.nextStep` (preview refusal, Rejected, Failed, Partial)
+      - **[10] Applied / not applied** -> `data.knownState[]` (contract `stepStates[]`): `step`, `state`
+      - [10] `state` is `COMPLETED`, `NOT_COMPLETED` or `UNKNOWN`; step labels are **PROPOSED**
+      - [10] Mock steps: downgrade, billPayerUpdate (downgrade); contactEmail, requiredFollowUp (email)
+      - [10] Mock steps: delink, requiredNotification (delink)
+      - **[11] Refreshed profile** -> `GET /customers/{customerReference}` after an outcome that may have changed it
+      - [11] Brings a new `ETag`; the earlier profile data is not reused
+      - **[12] Back / Refresh profile** -> closes the outcome or repeats the profile `GET`
+      - **[13] Check outcome** -> repeats the same confirm with the same `Idempotency-Key`; never a new key
+      - **Privacy (PDPA):** only `customerReference` is in the path (redact it from logs); do not log `reason`
+      - Responses are `Cache-Control: no-store`; nothing from the dialog goes into URLs, logs or telemetry
+      - Hiding or disabling is usability only: the Backend re-authorises and rechecks eligibility and version (stories 09, 11, 25)
+    |
+
+    coverage: ||md
+      ### Story 08 acceptance criteria -> cards
+
+      | AC | Criterion | Cards |
+      |---|---|---|
+      | 1 | Eligible -> confirmation says what will change | S1, S2, S3, S4 |
+      | 2 | Not eligible -> reason and next step, no confirmation | S5 |
+      | 3 | Cancel -> no change, back on the profile | S3, S6 |
+      | 4 | Confirm -> progress, confirm disabled | S7 |
+      | 5 | Success -> message, reference, refreshed profile | S8 |
+      | 6 | Failed or partial -> what was and was not applied | S9, S10 |
+      | 7 | Always an outcome, incl. network error or timeout | S11, S12, S13, S14 |
+      | 8 | No automatic undo | S8, S10 |
+    ||
+  }
+
+  col_b: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    mock: ||md
+      ### Mock data matrix (caller, customer -> outcome)
+      - Caller: header `x-mock-scenario` or `MOCK_SCENARIO`; write calls need `X-CSRF-TOKEN: mock-csrf-token`
+      - Force a result with `x-mock-outcome` or `?_outcome=`; force an error with `x-mock-status` or `?_status=`
+
+      | Scenario | Customer | Step and input | Result |
+      |---|---|---|---|
+      | team-leader | 100000001 | GET profile | 200; ETag "1"; three actions (S1) |
+      | team-leader | 100000001 | Downgrade preview, If-Match "1" | 200 eligible; OWNER to USER; no reason (S3) |
+      | team-leader | 100000001 | Downgrade confirm, default | 200 Success; ETag "2"; level USER (S8) |
+      | team-leader | 100000001 | Confirm, outcome failed | 200 Failed NO_CHANGE_APPLIED (S9) |
+      | team-leader | 100000001 | Confirm, outcome partial | 200 Partial FOLLOW_UP_INCOMPLETE (S10) |
+      | team-leader | 100000001 | Confirm again, same key and body | Same result and reference (replay) |
+      | team-leader | 100000001 | Same key, different body | 409 Rejected IDEMPOTENCY_CONFLICT |
+      | team-leader | 100000001 | Confirm with an old If-Match | 412 Rejected STALE_STATE (S11) |
+      | team-leader | 100000001 | Confirm with unknown previewReference | 422 Rejected PREVIEW_NOT_FOUND (S11) |
+      | team-leader | 100000008 | Delink preview, acct-100000008-2 | 200 eligible; reason required (S4) |
+      | team-leader | 100000008 | Delink preview, acct-100000008-1 | 200 not eligible PROTECTED_CONTACT (S5) |
+      | team-leader | 100000008 | Delink confirm without reason | 400 VALIDATION_ERROR, field reason (S4) |
+      | team-leader | 100000003 | Downgrade preview (not offered) | 200 not eligible NOT_ELIGIBLE (S5) |
+      | team-leader | 100000002 | Email preview, only.user@example.test | 200 not eligible EMAIL_UNCHANGED (S5) |
+      | team-leader | any | Confirm with forced status 503 | 503 MOCK_FORCED_ERROR (S12) |
+      | customer-care-officer | any | Preview or confirm | 403 ROLE_NOT_AUTHORIZED (S13) |
+      | any | any | No X-CSRF-TOKEN | 403 CSRF_FAILED (S13) |
+      | unauthorized | any | Preview or confirm | 401 NOT_AUTHENTICATED (S14) |
+
+      Mock state is in memory: a success changes 100000001 until the mock restarts.
+    ||
+
+    open: |md
+      ### Open questions (contract and business)
+      - **Q1** Mock names differ from the contract: `correlationReference` / `correlationId`
+      - **Q1** `knownState` / `stepStates`; `rejectionCode` / `eligibilityCode`; delink input `loginReference` / `accountReference`
+      - **Q1** This wireframe follows the mock; align before wiring the real Backend
+      - **Q2** "Action reference" is drawn as the correlation reference; escalation path is undefined (OBD 13)
+      - **Q3** No success or failure text exists in the contract or mock; stories 12-14 expect it (BR-036, BR-040 guidance too)
+      - **Q4** Stories 12-14 return the refreshed profile with the outcome; the contract does not, so the Frontend refetches
+      - **Q5** Previews return `portalUndoAvailable: true`, but AC 8 and BR-059 offer no undo (OBD 15)
+      - **Q6** Contract reports steps only; story 17 AC 3 wants which logins were updated (E-004)
+      - **Q7** `requiresReason` is `null` for downgrade and email (FR-048): no reason field is drawn
+      - **Q8** No Frontend story owns the input steps (new email, login choice); assumed to happen before [1] sends the preview
+      - **Q9** Modal dialog versus inline panel, and outcome inside or outside the dialog, are assumptions
+      - **Q10** Client timeout and [13] Check outcome are **PROPOSED** (contract: same-key replay is the recovery path)
+      - **Q11** Deletion (story 16) is blocked (OQ-004); it would add an irreversible warning, a masked identifier and a required reason
+      - **Q12** The mock 409 `nextStep` mentions an idempotency key; not officer language, so it is not shown
+    |
+
+    needs: |md
+      ### Mock entries needed for **PROPOSED** values
+      - No new fixtures are needed for S1-S14
+      - Failed, Partial and 503 cannot be forced from the browser: a server-side fetch does not carry browser headers
+      - Until the service forwards `x-mock-outcome` and `x-mock-status`, use curl or unit tests for S9, S10, S12
+      - Deletion operations are not mocked (blocked); a deletion dialog needs them first
+    |
+  }
+}
+
+# --------------------------------------------------------------------------
+# Screen states
+# grid-rows is declared before grid-columns so cells fill row by row.
+# --------------------------------------------------------------------------
+
+states: Screen states {
+  grid-rows: 7
+  grid-columns: 2
+  grid-gap: 40
+  style: {fill: transparent; stroke-width: 0; font-size: 22; bold: true}
+
+  s1: S1 Action offered on the profile (AC 1 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      summary: "Customer 100000001  |  Status ACTIVE  |  Email customer@example.test (unverified)" {class: text}
+      logins: "Linked logins (2)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 4
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}; th4: "Action" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "Owner" {class: cell}; r1c: "ACTIVE" {class: cell}; r1d: "[1] Delink" {class: button-secondary}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}; r2d: "[1] Delink" {class: button-secondary}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        a1: "[1] Change to User Level" {class: button}
+        a2: "[1] Change contact email" {class: button}
+      }
+    }
+    note: |md
+      - Scenario `team-leader` (Taylor Example, `TEAM_LEADER`), customer `100000001`
+      - `GET /customers/100000001` -> `data.availableActions` = `["OWNER_TO_USER_DOWNGRADE", "CONTACT_EMAIL_CHANGE", "LOGIN_DELINK"]`
+      - Response header `ETag` = `"1"`; kept for the `If-Match` header of every action call
+      - Entry point only: the profile itself is story 05
+      - Labels other than "Change to User Level" are **PROPOSED**
+      - Customer Care Officer gets `availableActions` = `[]`, so no [1] (story 05 AC 3)
+    | {class: note}
+  }
+
+  s2: S2 Checking eligibility, in flight (AC 1 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] Checking whether this change is allowed..." {class: info}
+      logins: "Linked logins (2)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 4
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}; th4: "Action" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "Owner" {class: cell}; r1c: "ACTIVE" {class: cell}; r1d: "[1] Delink" {class: button-disabled}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}; r2d: "[1] Delink" {class: button-disabled}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        a1: "[1] Checking..." {class: button-busy}
+        a2: "[1] Change contact email" {class: button-disabled}
+      }
+    }
+    note: |md
+      - `POST /customers/100000001/operations/owner-to-user-downgrade/preview`
+      - Headers `X-CSRF-TOKEN` (from `GET /session/csrf`) and `If-Match: "1"`; no body
+      - Email change sends `newContactEmail`; delink sends `loginReference` (contract `accountReference`)
+      - [1] is `aria-busy`; the other action controls are disabled so only one preview runs
+      - A preview changes nothing (story 25 AC 2)
+      - Message wording is **PROPOSED**
+    | {class: note}
+  }
+
+  s3: S3 Eligible: confirm or cancel (AC 1, 3 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      behind: "Customer profile 100000001 (dimmed behind the dialog)" {class: ghost}
+      dialog: "[2] Change to User Level" {
+        class: dialog
+        grid-columns: 1
+        grid-gap: 10
+        subject: "[3] customer 100000001" {class: text}
+        summary: "[3] Change the current Owner role to User for the linked accounts shown in the approved impact." {class: text}
+        impact: "[3] Impact" {
+          class: panel
+          grid-rows: 2
+          grid-columns: 3
+          grid-gap: 4
+          th1: "Item" {class: cell-head}; th2: "Now" {class: cell-head}; th3: "After" {class: cell-head}
+          r1a: "Account level" {class: cell}; r1b: "Owner" {class: cell}; r1c: "User" {class: cell}
+        }
+        buttons: "" {
+          grid-columns: 2
+          grid-gap: 8
+          style: {fill: transparent; stroke-width: 0}
+          confirm: "[5] Confirm" {class: button}
+          cancel: "[6] Cancel" {class: button-secondary}
+        }
+      }
+    }
+    note: |md
+      - 200 `data.eligible` = `true`, `data.requiresConfirmation` = `true`
+      - `data.previewReference` = `"preview-xxxxxxxx"` (mock: `preview-` + 8 hex)
+      - `data.subjectDisplay` = "customer 100000001"; `data.resultingRole` = `"USER"`
+      - `data.impact[0]` = `{ item: "accountRole", before: "OWNER", after: "USER" }`
+      - `data.impactSummary` is mock text, not approved copy
+      - "Account level", "Owner", "User" are **PROPOSED** labels for the raw codes
+      - `data.requiresReason` = `null`: no reason field (Q7)
+      - Nothing is applied until [5] (BRULE-018); [6] is available (AC 3)
+    | {class: note}
+  }
+
+  s4: S4 Reason required, client validation (AC 1 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      behind: "Customer profile 100000008 (dimmed behind the dialog)" {class: ghost}
+      dialog: "[2] Delink login" {
+        class: dialog
+        grid-columns: 1
+        grid-gap: 10
+        subject: "[3] customer 100000008  |  selected login o*****@example.test" {class: text}
+        summary: "[3] Separate the selected linked login; the resulting identity and contact impact are shown for review." {class: text}
+        impact: "[3] Impact" {
+          class: panel
+          grid-rows: 2
+          grid-columns: 3
+          grid-gap: 4
+          th1: "Item" {class: cell-head}; th2: "Now" {class: cell-head}; th3: "After" {class: cell-head}
+          r1a: "Linked login" {class: cell}; r1b: "o*****@example.test" {class: cell}; r1c: "Removed" {class: cell}
+        }
+        reason_label: "[4] Reason (required)" {class: text}
+        reason: " " {class: input; style.stroke: "#cf222e"; style.stroke-width: 2}
+        reason_error: "A reason is required." {class: text; style.font-color: "#cf222e"; style.font-size: 12}
+        buttons: "" {
+          grid-columns: 2
+          grid-gap: 8
+          style: {fill: transparent; stroke-width: 0}
+          confirm: "[5] Confirm" {class: button}
+          cancel: "[6] Cancel" {class: button-secondary}
+        }
+      }
+    }
+    note: |md
+      - Delink dialog (story 14 action, shared interaction), customer `100000008`, login `acct-100000008-2`
+      - 200 `data.requiresReason` = `true`, `data.selectedLoginMasked` = `"o*****@example.test"`
+      - `data.impact[0]` = `{ item: "linkedLogin", before: "o*****@example.test", after: null }`
+      - [5] with an empty or blank [4] sends **no request**; text reuses the mock `REQUIRED` message
+      - [4] gets `aria-invalid="true"` and `aria-describedby`; focus moves to [4]
+      - Backend 400 `VALIDATION_ERROR`, `violations[0]` = `{ field: "reason", code: "REQUIRED" }` maps to the same message
+      - The reason text is never logged or placed in a URL
+    | {class: note}
+  }
+
+  s5: S5 Not eligible (AC 2 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      behind: "Customer profile 100000008 (dimmed behind the dialog)" {class: ghost}
+      dialog: "[2] Delink login" {
+        class: dialog
+        grid-columns: 1
+        grid-gap: 10
+        subject: "[3] customer 100000008  |  selected login p*****@example.test" {class: text}
+        status: "[7] This login cannot be delinked." {class: error}
+        next: "[9] Next step: Review the current account state; this login is not eligible for delink in the portal." {class: text}
+        back: "[12] Back to profile" {class: button-secondary}
+      }
+    }
+    note: |md
+      - Delink dialog, customer `100000008`, login `acct-100000008-1` (protected contact)
+      - 200 `data.eligible` = `false`, `data.requiresConfirmation` = `false`, `data.impact` = `[]`
+      - `data.rejectionCode` = `"PROTECTED_CONTACT"` (contract `eligibilityCode`); not shown to the officer
+      - [7] = `data.rejectionMessage`, [9] = `data.nextStep` (both mock text)
+      - No [5] and no [4]: no confirmation is offered; the unused `previewReference` is dropped
+      - Same layout for downgrade `NOT_ELIGIBLE` ("This account is not eligible for this change.", customer `100000003`)
+      - Same layout for email `EMAIL_UNCHANGED` and `EMAIL_ALREADY_ASSOCIATED` (no other customer is named)
+    | {class: note}
+  }
+
+  s6: S6 Cancelled, back on the profile (AC 3 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] No change was made." {class: info}
+      logins: "Linked logins (2)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 4
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}; th4: "Action" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "Owner" {class: cell}; r1c: "ACTIVE" {class: cell}; r1d: "[1] Delink" {class: button-secondary}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}; r2d: "[1] Delink" {class: button-secondary}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        a1: "[1] Change to User Level" {class: button}
+        a2: "[1] Change contact email" {class: button}
+      }
+    }
+    note: |md
+      - [6] (or Esc) only closes the dialog: **no request** is sent
+      - The preview was non-mutating, so the profile, its `ETag` `"1"` and `availableActions` are unchanged (BR-060)
+      - Level is still "Owner"; no refetch is needed
+      - Focus returns to the [1] control that opened the dialog
+      - [7] "No change was made." is **PROPOSED** wording; E-009 only says no change and back to the profile
+    | {class: note}
+  }
+
+  s7: S7 Applying, confirm disabled (AC 4 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      behind: "Customer profile 100000001 (dimmed behind the dialog)" {class: ghost}
+      dialog: "[2] Change to User Level" {
+        class: dialog
+        grid-columns: 1
+        grid-gap: 10
+        subject: "[3] customer 100000001" {class: text}
+        status: "[7] Applying the change. Please wait..." {class: info}
+        buttons: "" {
+          grid-columns: 2
+          grid-gap: 8
+          style: {fill: transparent; stroke-width: 0}
+          confirm: "[5] Applying..." {class: button-busy}
+          cancel: "[6] Cancel" {class: button-disabled}
+        }
+      }
+    }
+    note: |md
+      - `POST /customers/100000001/operations/owner-to-user-downgrade`
+      - Headers `X-CSRF-TOKEN`, `If-Match: "1"`, `Idempotency-Key: <uuid>`
+      - Body `{ "previewReference": "preview-xxxxxxxx" }`
+      - [5] is disabled and busy from the first click; Enter or a double click cannot send again
+      - [6] is disabled once confirmed (BRULE-020, story 11 AC 5, story 25 AC 6)
+      - A refresh and resubmit with the same key returns the first result (story 11 AC 1)
+      - [7] is `role="status"` with `aria-busy="true"`; try it with `?_delay=1500`
+      - [7] wording is **PROPOSED**
+    | {class: note}
+  }
+
+  s8: S8 Success and refreshed profile (AC 5, 8 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] The account was changed from Owner to User level.   Action reference: [8] cr-60dd7a21" {class: success}
+      logins: "[11] Linked logins (2) - refreshed" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 4
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}; th4: "Action" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "User" {class: cell}; r1c: "ACTIVE" {class: cell}; r1d: "[1] Delink" {class: button-secondary}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}; r2d: "[1] Delink" {class: button-secondary}
+      }
+      actions: "[1] Change contact email" {class: button}
+      absent: "(absent) Undo, Reverse or Revert control" {class: ghost}
+    }
+    note: |md
+      - 200 `data.outcome` = `"Success"`, `data.operationType` = `"OWNER_TO_USER_DOWNGRADE"`, `data.reasonCode` = `null`
+      - `data.knownState` = `[{ step: "downgrade", state: "COMPLETED" }]`; `data.completedAt` is set
+      - [8] `metadata.correlationReference` = `cr-60dd7a21` (contract example; mock makes `cr-` + 8 hex)
+      - Response `ETag` = `"2"`
+      - [7] message is **PROPOSED**, built from `operationType`; no success text is returned (Q3)
+      - [11] new `GET /customers/100000001`: `customer.login@example.test` is `USER`
+      - `data.availableActions` now `["CONTACT_EMAIL_CHANGE", "LOGIN_DELINK"]`; the downgrade is gone
+      - No undo is offered (AC 8, BR-059); a reversal would be a new action (OBD 15)
+    | {class: note}
+  }
+
+  s9: S9 Failed, nothing changed (AC 6 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] The change was not applied.   Action reference: [8] cr-60dd7a23" {class: error}
+      applied: "[10] Not applied: Owner changed to User level" {class: text}
+      next: "[9] Next step: Review the refreshed profile before requesting the operation again." {class: text}
+      logins: "[11] Linked logins (2) - refreshed" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 4
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}; th4: "Action" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "Owner" {class: cell}; r1c: "ACTIVE" {class: cell}; r1d: "[1] Delink" {class: button-secondary}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}; r2d: "[1] Delink" {class: button-secondary}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        a1: "[1] Change to User Level" {class: button}
+        a2: "[1] Change contact email" {class: button}
+      }
+    }
+    note: |md
+      - Forced with `x-mock-outcome: failed`; the mock applies nothing
+      - 200 `data.outcome` = `"Failed"`, `data.reasonCode` = `"NO_CHANGE_APPLIED"`
+      - `data.knownState` = `[{ step: "downgrade", state: "NOT_COMPLETED" }]` -> [10]
+      - [9] = `data.nextStep` (mock text)
+      - [8] `metadata.correlationReference` = `cr-60dd7a23` (contract example)
+      - `Failed` means non-completion is known; `ETag` stays `"1"` and the level is still "Owner"
+      - [7] and [10] wording is **PROPOSED**; no technical text is shown (story 17)
+    | {class: note}
+  }
+
+  s10: S10 Partially applied (AC 6, 8 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] The change was only partly applied.   Action reference: [8] cr-60dd7a24" {class: warn}
+      applied: "[10] Applied: Owner changed to User level" {class: text}
+      pending: "[10] Could not be confirmed: Bill payer update" {class: text}
+      next: "[9] Next step: Do not resubmit. Use this reference when following the approved support process." {class: text}
+      logins: "[11] Linked logins (2) - refreshed" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 4
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}; th4: "Action" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "User" {class: cell}; r1c: "ACTIVE" {class: cell}; r1d: "[1] Delink" {class: button-secondary}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}; r2d: "[1] Delink" {class: button-secondary}
+      }
+      absent: "(absent) Retry, Confirm again, Undo or Revert control" {class: ghost}
+    }
+    note: |md
+      - Forced with `x-mock-outcome: partial`; the mock applies the change
+      - 200 `data.outcome` = `"Partial"`, `data.reasonCode` = `"FOLLOW_UP_INCOMPLETE"`
+      - `data.knownState` = `[{ step: "downgrade", state: "COMPLETED" }, { step: "billPayerUpdate", state: "UNKNOWN" }]`
+      - `UNKNOWN` reads "could not be confirmed", not "failed"
+      - [9] = `data.nextStep` (mock text); [8] = `cr-60dd7a24` (contract example)
+      - No Retry or Confirm again: blind resubmission is not invited (contract)
+      - Step labels and messages are **PROPOSED**; which logins were updated is not in the contract (Q6)
+      - No undo is offered (AC 8)
+    | {class: note}
+  }
+
+  s11: S11 Rejected at confirmation, stale (AC 7 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] The change was not applied because the account changed.   Action reference: [8] cr-b14e8b04" {class: error}
+      next: "[9] Next step: Refresh the profile, review the current account state, and confirm again." {class: text}
+      refresh: "[12] Refresh profile" {class: button}
+      stale: "Profile shown earlier (may be out of date until refreshed)" {class: ghost}
+    }
+    note: |md
+      - Another session changed the customer after this profile was shown
+      - 412 `data.outcome` = `"Rejected"`, `data.reasonCode` = `"STALE_STATE"`; `ETag` = current version
+      - `data.knownState` = `[{ step: "downgrade", state: "NOT_COMPLETED" }]`: nothing applied
+      - [9] = `data.nextStep` (contract example); [8] = `cr-b14e8b04`
+      - [12] repeats `GET /customers/100000001`; the officer starts again from [1]
+      - A stale preview returns 412 as an `error` (`STALE_STATE`): same screen
+      - 422 `PREVIEW_NOT_FOUND` ("Review the change again and confirm it from the new preview.") and 422 eligibility codes use this layout
+      - 409 `IDEMPOTENCY_CONFLICT` is not shown verbatim (Q12)
+      - [7] wording is **PROPOSED**
+    | {class: note}
+  }
+
+  s12: S12 Outcome not confirmed: network, timeout, 503 (AC 7 -> story 08) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] We could not confirm whether the change was applied.   Action reference: [8] cr-b14e8b05" {class: warn}
+      next: "[9] Next step: Check the outcome or refresh the profile before doing anything else. Quote the reference to support." {class: text}
+      buttons: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        check: "[13] Check outcome" {class: button}
+        refresh: "[12] Refresh profile" {class: button-secondary}
+      }
+      stale: "Profile not refreshed: the final state is unknown" {class: ghost}
+    }
+    note: |md
+      - Triggers: network error, client timeout, or a 5xx on the confirm call
+      - 503 body: `error.code` = `DEPENDENCY_UNAVAILABLE` (contract); mock `?_status=503` gives `MOCK_FORCED_ERROR`
+      - A 5xx is not proof of non-completion (contract): never say "nothing was changed"
+      - [8] shows only when a body arrived (`cr-b14e8b05`, contract example); none for a network error or timeout
+      - [13] repeats the same `POST` with the same `Idempotency-Key`, `If-Match` and body
+      - If the first call was processed, the mock replays its result
+      - [12] reads the profile to compare; a new key is never created
+      - Wording, controls and timeout are all **PROPOSED** (Q10); BR-050: never silent
+    | {class: note}
+  }
+
+  s13: S13 Not authorised, 403 (AC 7 -> story 08, 09) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[7] You are not authorized to perform this action.   Reference: [8] cr-b14e8b03" {class: error}
+      back: "[12] Back to profile" {class: button-secondary}
+    }
+    note: |md
+      - Scenario `customer-care-officer` or `unknown-role` calling a preview or confirm directly
+      - 403 `error.code` = `ROLE_NOT_AUTHORIZED`, `error.message` = "You are not authorized to perform this action."
+      - [8] `metadata.correlationReference` = `cr-b14e8b03` (contract example)
+      - 403 `CSRF_FAILED` (missing or stale token): "The request could not be verified. Refresh the page and try again."
+      - Authorisation runs before any write, so nothing changed; the Backend records the attempt (E-005)
+      - The UI never offers [1] to a CCO; hiding is not authorisation (story 09)
+    | {class: note}
+  }
+
+  s14: S14 Session expired, 401 (AC 7 -> story 08, 02) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      nav: "Goes to /login?status=expired  ->  Story 02: Your session has expired" {class: info}
+    }
+    note: |md
+      - 401 `error.code` = `NOT_AUTHENTICATED`, `error.message` = "Your session has expired. Sign in again to continue."
+      - The action was not applied (E-006); the dialog and customer data leave the screen
+      - Frontend ends the session and goes to `/login?status=expired` (story 02)
+      - `previewReference` and `Idempotency-Key` are discarded; the officer starts again after signing in (**PROPOSED**)
+      - Back must not restore the customer (story 02)
+    | {class: note}
+  }
+}
+
+legend -> states: {style.opacity: 0}

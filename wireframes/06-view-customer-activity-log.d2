@@ -1,0 +1,612 @@
+# Wireframe - Story 06: View customer activity log
+# Story:     docs/stories/cco-portal-frontend/06-view-customer-activity-log.md
+# Contract:  docs/proposed-frontend-backend-api 1.yaml -> GET /customers/{customerReference}/activity (getCustomerActivity, x-contract-status: proposed)
+#            PROPOSED here (not in contract or mock): archived refusal, Outcome column, Show more, Try again on PARTIAL, customers 100000011, 100000013, 100000014.
+# Mock data: mock-api/data/customers.json (activity), mock-api/data/userProfile.json, mock-api/routes/customers.mjs, mock-api/lib/session.mjs
+# Preview:   d2 --watch docs/wireframes/06-view-customer-activity-log.d2
+# Export:    d2 docs/wireframes/06-view-customer-activity-log.d2 docs/wireframes/06-view-customer-activity-log.svg
+# Low-fidelity layout only: not a visual design, not an antd component choice, and not approved copy.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 40
+  }
+}
+
+direction: down
+
+classes: {
+  card: {
+    style: {fill: "#f6f8fa"; stroke: "#8c959f"; border-radius: 8; font-size: 20; bold: true}
+  }
+  screen: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; border-radius: 4; font-size: 14}
+  }
+  bar: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13}
+  }
+  text: {
+    shape: text
+    style: {font-size: 14}
+  }
+  input: {
+    style: {fill: "#ffffff"; stroke: "#57606a"; border-radius: 2; font-size: 14; font-color: "#24292f"}
+  }
+  radio: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 12; font-size: 13}
+  }
+  button: {
+    style: {fill: "#24292f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-secondary: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; font-color: "#24292f"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-busy: {
+    style: {fill: "#8c959f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; stroke-dash: 3}
+  }
+  error: {
+    style: {fill: "#ffebe9"; stroke: "#cf222e"; font-color: "#82071e"; font-size: 13}
+  }
+  info: {
+    style: {fill: "#ddf4ff"; stroke: "#0969da"; font-color: "#0a3069"; font-size: 13}
+  }
+  warn: {
+    style: {fill: "#fff8c5"; stroke: "#9a6700"; font-color: "#4d2d00"; font-size: 13}
+  }
+  note: {
+    style: {fill: "#fffbdd"; stroke: "#d4a72c"; stroke-dash: 4; font-size: 13}
+  }
+  panel: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 4; font-size: 14; bold: true}
+  }
+  cell-head: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13; bold: true}
+  }
+  cell: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; font-size: 13}
+  }
+  cell-missing: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; font-color: "#57606a"; font-size: 13; italic: true}
+  }
+  ghost: {
+    style: {fill: "#ffffff"; stroke: "#8c959f"; stroke-dash: 4; font-color: "#57606a"; font-size: 13}
+  }
+  skeleton: {
+    style: {fill: "#eaeef2"; stroke: "#d0d7de"; border-radius: 4}
+  }
+}
+
+title: |md
+  # Story 06 - View customer activity log (wireframe)
+  Route `/customers/{customerReference}/activity` (provisional) - `GET /customers/{customerReference}/activity` (proposed) - values from `mock-api/` unless marked **PROPOSED**
+| {near: top-center}
+
+# --------------------------------------------------------------------------
+# Shared field annotations, mock-data matrix and open questions
+# Tables hold plain text only: D2 over-sizes markdown tables that contain code spans.
+# --------------------------------------------------------------------------
+
+legend: Field annotations and mock data {
+  class: card
+  grid-columns: 2
+  grid-gap: 24
+
+  col_a: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    fields: |md
+      ### Field annotations
+      - **[A] Header** - existing `PortalHeader`: Singtel logo, "CCO Portal", *Sign out*
+      - [A] shows no name or role today; the role comes from the mock scenario
+      - **[1] Back to profile** (AC 4) -> `/customers/{customerReference}` of the same customer (story 05)
+      - [1] reuses the `customerReference` from this route; no other customer data is passed
+      - **[2] Heading** -> route `customerReference` (not in the response; label is an assumption, story 05 Q1)
+      - [2] also shows `data.displayTimeZone` = `Asia/Singapore` as a time zone label (**PROPOSED** "SGT")
+      - **[3] Status region** -> `role="status"` (loading, PARTIAL notice); `role="alert"` (errors)
+      - [3] shows `data.guidance` or `error.message` and `metadata.correlationReference` as a support reference
+      - **[4] Activity table** -> `data.items[]`, newest first (mock default `sortDirection` DESC)
+      - [4] keeps the returned order; sorting and date filters are story 07, so no query is sent
+      - **[5]-[9] Row columns** -> see the column mapping below
+      - **[10] Empty message** -> `data.items` = `[]` with `data.completeness` = `COMPLETE` (**PROPOSED** wording)
+      - **[11] Show more** (**PROPOSED**) -> `data.hasMore`, `data.nextPageToken`; sends `pageToken`
+      - **[12] Try again** -> repeats the same `GET`; offered on 503 and, **PROPOSED**, on PARTIAL
+      - **[13] New search** (404 only) -> `/customer-search` (story 03); same assumption as story 05 [1]
+      - **Privacy (PDPA):** logins arrive masked; show them as received, never unmask
+      - Only `customerReference` is in the path; redact it and `pageToken` from access logs
+      - No activity data in the URL, logs or telemetry; responses are `Cache-Control: no-store`
+    |
+
+    columns: ||md
+      ### Column mapping (rows come from data.items[])
+      | Marker | Column | Response path | Mock sample | When null |
+      |---|---|---|---|---|
+      | [5] | Time | items[].timestamp | 2026-11-02T09:45:00+08:00 | never null |
+      | [6] | Event | items[].event | OTP_LOGIN, PASSWORD_LOGIN, SESSION_REFRESH | never null |
+      | [7] | Login used | items[].maskedLogin | c\*\*\*\*\*@example.test | Not recorded (**PROPOSED**) |
+      | [8] | Channel / client | items[].channel | WEB, APP | Not recorded (AC 2, wording **PROPOSED**) |
+      | [9] | Outcome (**PROPOSED** column) | items[].outcome | SUCCESS, FAILURE | Not recorded (**PROPOSED**) |
+      | none | Not shown | items[].sourceCorrelationId | src-corr-0001 | support only (Q12) |
+
+      - [5] formats the timestamp in Singapore time, for example 02 Nov 2026 09:45:00 SGT (**PROPOSED** format)
+      - [6] shows the event code as returned; friendly labels are not approved (Q6)
+    ||
+  }
+
+  col_b: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    open: |md
+      ### Open questions (contract and business)
+      - **Q1** Contract returns `maskedLogin` only; the story says "login used"; confirm masking is acceptable
+      - **Q2** Channel values are `WEB` and `APP`; BRD examples are OnePass, Singpass, MyPortal; a label map is needed
+      - **Q3** Outcome is not in AC 1 (time, event, login, channel); the contract returns it; keep or drop?
+      - **Q4** The response does not return the period used; mock default is 30 days; older rows are absent (OQ-007)
+      - **Q5** No status or code for an archived account (BRULE-009): 404 or 422 `BUSINESS_REJECTION`?
+      - **Q6** `event` is a free string; labels and the OTP sent/verified events (BRD) need an approved catalogue
+      - **Q7** Paging is not in the story; "Show more" for `hasMore` is **PROPOSED**
+      - **Q8** Meaning and wording of an empty history are not in any AC
+      - **Q9** The activity route is provisional; the profile route is `/customers/{customerReference}`
+      - **Q10** Retry on a PARTIAL result is not specified; the guidance text only says "Retry"
+      - **Q11** Mock and contract names differ: `correlationReference` / `correlationId`
+      - Also `safeMessage` / `guidance` and row `correlationReference` / `sourceCorrelationId`
+      - **Q12** Row `sourceCorrelationId` is not shown; confirm whether support needs it on screen
+      - Filtering and sorting are story 07; the contract allows `sortBy` = `timestamp` only
+    |
+
+    needs: |md
+      ### Mock entries needed for **PROPOSED** values
+      - Customer `100000011` (archived, story 05): `GET .../activity` refused in `mock-api/routes/customers.mjs`
+      - Customer `100000013`: profile 200, activity 503 `DEPENDENCY_UNAVAILABLE`
+      - Customer `100000014`: 25 events in the last 30 days, so `hasMore` is `true` at page size 20
+      - Adopt `correlationId` and `guidance` in the mock only if the contract names are confirmed (Q11)
+    |
+
+    mock: ||md
+      ### Mock data matrix (caller, customer -> outcome)
+      - Select a scenario with header `x-mock-scenario` or env `MOCK_SCENARIO`
+      - With no query the mock returns the last 30 days, newest first, 20 per page
+      - Timestamps are relative ("days ago"); samples below are for a run on 2026-11-02
+
+      | Scenario | customerReference | Outcome |
+      |---|---|---|
+      | customer-care-officer | 100000001 | 200 COMPLETE; 12 rows; one row with null values (S1, S2) |
+      | team-leader | 100000001 | same as customer-care-officer (no role difference) |
+      | customer-care-officer | 100000002 | 200 COMPLETE; 2 rows |
+      | customer-care-officer | 100000003 | 200 COMPLETE; 2 FAILURE rows; long masked login |
+      | customer-care-officer | 100000007 | 200 PARTIAL; 2 rows; safeMessage (S7) |
+      | customer-care-officer | 100000005 | 200 COMPLETE; items [] (S8) |
+      | team-leader | 100000011 **PROPOSED** | archived: refused (S4) |
+      | team-leader | 100000013 **PROPOSED** | 503 DEPENDENCY_UNAVAILABLE (S6) |
+      | customer-care-officer | 100000014 **PROPOSED** | 200 COMPLETE; hasMore true (S9) |
+      | any caller | 999999999 or abc | 404 RESOURCE_NOT_FOUND (S10) |
+      | unknown-role, onbehalf-user, no-role | any | 403 ROLE_NOT_AUTHORIZED (S11) |
+      | unauthorized | any | 401 NOT_AUTHENTICATED (S12) |
+      | unavailable | any | 503 DEPENDENCY_UNAVAILABLE; also blocks sign-in |
+    ||
+  }
+}
+
+# --------------------------------------------------------------------------
+# Screen states
+# grid-rows is declared before grid-columns so cells fill row by row.
+# --------------------------------------------------------------------------
+
+states: Screen states {
+  grid-rows: 6
+  grid-columns: 2
+  grid-gap: 40
+  style: {fill: transparent; stroke-width: 0; font-size: 22; bold: true}
+
+  s1: S1 Activity shown with login and channel (AC 1 to story 06) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      table: "[4] Activity (newest first)" {
+        class: panel
+        grid-rows: 7
+        grid-columns: 5
+        grid-gap: 4
+        h5: "[5] Time" {class: cell-head}; h6: "[6] Event" {class: cell-head}; h7: "[7] Login used" {class: cell-head}; h8: "[8] Channel" {class: cell-head}; h9: "[9] Outcome" {class: cell-head}
+        r1t: "02 Nov 2026 09:45:00" {class: cell}; r1e: "SESSION_REFRESH" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "02 Nov 2026 09:45:00" {class: cell}; r2e: "OTP_LOGIN" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+        r3t: "01 Nov 2026 21:11:02" {class: cell}; r3e: "PASSWORD_LOGIN" {class: cell}; r3l: "s*****@example.test" {class: cell}; r3c: "APP" {class: cell}; r3o: "SUCCESS" {class: cell}
+        r4t: "01 Nov 2026 21:10:30" {class: cell}; r4e: "PASSWORD_LOGIN" {class: cell}; r4l: "s*****@example.test" {class: cell}; r4c: "APP" {class: cell}; r4o: "FAILURE" {class: cell}
+        r5t: "30 Oct 2026 08:05:00" {class: cell}; r5e: "OTP_LOGIN" {class: cell}; r5l: "c*****@example.test" {class: cell}; r5c: "WEB" {class: cell}; r5o: "FAILURE" {class: cell}
+        r6t: "28 Oct 2026 13:20:15" {class: cell}; r6e: "PASSWORD_RESET" {class: cell}; r6l: "c*****@example.test" {class: cell}; r6c: "WEB" {class: cell}; r6o: "SUCCESS" {class: cell}
+      }
+      more: "... 6 more rows (12 in the last 30 days)" {class: ghost}
+    }
+    note: |md
+      - Scenario `customer-care-officer` (Alex Example); `team-leader` returns the same
+      - `GET /customers/100000001/activity` with no query: last 30 days, 20 per page
+      - 200 `data.completeness` = `"COMPLETE"`, `data.displayTimeZone` = `"Asia/Singapore"`
+      - `data.hasMore` = `false`, `data.nextPageToken` = `null`
+      - 12 rows are in range; the row from 45 days ago is outside the default period (Q4)
+      - Two rows share 09:45:00; the mock lists SESSION_REFRESH first
+      - Row fields: `timestamp`, `event`, `maskedLogin`, `channel`, `outcome`
+      - [7] and [8] show login and channel as returned (AC 1)
+      - [9] is **PROPOSED**: not named in AC 1 (Q3)
+    | {class: note}
+  }
+
+  s2: S2 Channel not recorded (AC 2 to story 06) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      table: "[4] Activity (newest first)" {
+        class: panel
+        grid-rows: 4
+        grid-columns: 5
+        grid-gap: 4
+        h5: "[5] Time" {class: cell-head}; h6: "[6] Event" {class: cell-head}; h7: "[7] Login used" {class: cell-head}; h8: "[8] Channel" {class: cell-head}; h9: "[9] Outcome" {class: cell-head}
+        r1t: "18 Oct 2026 11:30:45" {class: cell}; r1e: "EMAIL_VERIFICATION" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "FAILURE" {class: cell}
+        r2t: "13 Oct 2026 19:15:00" {class: cell}; r2e: "OTP_LOGIN" {class: cell}; r2l: "Not recorded" {class: cell-missing}; r2c: "Not recorded" {class: cell-missing}; r2o: "Not recorded" {class: cell-missing}
+        r3t: "08 Oct 2026 07:55:10" {class: cell}; r3e: "PASSWORD_LOGIN" {class: cell}; r3l: "c*****@example.test" {class: cell}; r3c: "WEB" {class: cell}; r3o: "SUCCESS" {class: cell}
+      }
+    }
+    note: |md
+      - Scenario `customer-care-officer`, customer `100000001`, the OTP_LOGIN row from 20 days ago
+      - `maskedLogin`, `channel`, `outcome` and `correlationReference` are all `null`
+      - AC 2: `channel` = `null` shows "Not recorded" (wording **PROPOSED**; blank is also allowed)
+      - The row keeps its time and event, stays aligned and is never dropped
+      - [7] and [9] use the same wording (**PROPOSED**; the AC names channel only)
+      - "Not recorded" never means "unavailable" (see S6, S7)
+    | {class: note}
+  }
+
+  s3: S3 Leave the log, return to the same profile (AC 4 to story 06) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      nav: "[1] goes to /customers/100000001   ->   Story 05 profile of the same customer" {class: info}
+      target: "Customer profile (story 05 S1)" {
+        class: panel
+        grid-rows: 2
+        grid-columns: 2
+        grid-gap: 4
+        k2: "OnePass ID" {class: cell-head}; v2: "100000001" {class: cell}
+        ka: "Profile action" {class: cell-head}; va: "View activity log" {class: button-secondary}
+      }
+    }
+    note: |md
+      - [1] opens the profile route for the same `customerReference` as this log
+      - A profile for `100000002` is reached from the log of `100000002`, never the last search
+      - No customer data other than `customerReference` is in either URL
+      - Browser Back from the log gives the same result
+      - The profile is fetched again (story 05); nothing from the log is kept
+      - [1] is offered in S1 to S9; not in S10 to S12 (no known customer)
+      - Route is provisional (Q9)
+    | {class: note}
+  }
+
+  s4: S4 Archived account, log not available (AC 3 to story 06, PROPOSED) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      status: "[3] The activity log is not available for this account.   Reference: cr-xxxxxxxx" {class: warn}
+      via: "Via the profile: [View activity log] is not offered (story 05 S4)" {class: ghost}
+    }
+    note: |md
+      - **PROPOSED** customer `100000011` (archived, story 05 S4), scenario `team-leader`
+      - Through the profile: the button is hidden when `profileStatus` = `ARCHIVED`
+      - Direct request (typed URL or bookmark): `GET /customers/100000011/activity` is refused (BRULE-009)
+      - Contract has no status or code for this (Q5): 404 `RESOURCE_NOT_FOUND` or 422 `BUSINESS_REJECTION`
+      - No rows, no table; only a safe message and the support reference
+      - Frontend keys on `error.code`, never on the message text
+      - [1] stays: the archived profile is still viewable (story 05 S4)
+      - Mock offers activity to every customer today; it must refuse archived
+      - Message wording is **PROPOSED**
+    | {class: note}
+  }
+
+  s5: S5 Loading activity (in flight) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001" {class: text}
+      status: "[3] Loading activity..." {class: info}
+      sk1: "" {class: skeleton; width: 420; height: 20}
+      sk2: "" {class: skeleton; width: 420; height: 20}
+      sk3: "" {class: skeleton; width: 420; height: 20}
+    }
+    note: |md
+      - `GET /customers/100000001/activity`: no body; the session identifies the caller
+      - [3] is `role="status"` with `aria-busy="true"`
+      - Placeholders hold no activity data
+      - No earlier customer's rows stay on screen
+      - [1] stays enabled so the officer can leave the wait
+    | {class: note}
+  }
+
+  s6: S6 Activity service unavailable (AC 5 to story 06) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000013" {class: text}
+      status: "[3] The service is temporarily unavailable.   Reference: cr-xxxxxxxx" {class: warn}
+      retry: "[12] Try again" {class: button}
+      kept: "The profile (story 05) is a separate request and stays usable" {class: ghost}
+    }
+    note: |md
+      - **PROPOSED** customer `100000013`: profile 200, activity 503 (the mock cannot split them today)
+      - 503 `error.code` = `DEPENDENCY_UNAVAILABLE`
+      - `error.message` = "The service is temporarily unavailable." (mock text)
+      - Contract text adds "No stale customer data was returned." and `nextStep`
+      - `metadata.correlationReference` = `cr-xxxxxxxx` (contract example `cr-b14e8b05`)
+      - No rows and no "no activity" wording: a failed read is never an empty history
+      - [12] repeats the same `GET`; [1] returns to a profile that loads on its own (AC 5)
+      - Scenario `unavailable` also gives 503 but blocks sign-in and the profile
+      - Wording is mock text, not approved copy
+    | {class: note}
+  }
+
+  s7: S7 Partial activity (contract outcome, not in an AC) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000007   -   times in Singapore time (SGT)" {class: text}
+      status: "[3] Some activity sources are temporarily unavailable. Retry using this reference.   Reference: cr-xxxxxxxx" {class: warn}
+      table: "[4] Activity (incomplete, newest first)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 5
+        grid-gap: 4
+        h5: "[5] Time" {class: cell-head}; h6: "[6] Event" {class: cell-head}; h7: "[7] Login used" {class: cell-head}; h8: "[8] Channel" {class: cell-head}; h9: "[9] Outcome" {class: cell-head}
+        r1t: "01 Nov 2026 08:30:00" {class: cell}; r1e: "OTP_LOGIN" {class: cell}; r1l: "p*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "26 Oct 2026 18:00:00" {class: cell}; r2e: "PASSWORD_LOGIN" {class: cell}; r2l: "p*****@example.test" {class: cell}; r2c: "APP" {class: cell}; r2o: "SUCCESS" {class: cell}
+      }
+      retry: "[12] Try again (PROPOSED)" {class: button-secondary}
+    }
+    note: |md
+      - Customer `100000007` (`partial.activity@example.test`), any reader scenario
+      - 200 `data.completeness` = `"PARTIAL"`; two rows are returned
+      - Notice -> contract `data.guidance`; the mock field is `safeMessage` (Q11)
+      - Mock text: "Some activity sources are temporarily unavailable. Retry using this reference."
+      - Contract requires non-empty guidance on PARTIAL; wording is not approved
+      - An incomplete set is never labelled complete: [3] sits above the rows and [4] says incomplete
+      - Reference -> `metadata.correlationReference` (contract: `correlationId`)
+      - [12] on PARTIAL is **PROPOSED** (Q10)
+    | {class: note}
+  }
+
+  s8: S8 No activity in the period (contract outcome, not in an AC) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000005   -   times in Singapore time (SGT)" {class: text}
+      empty: "[10] No activity was recorded for this customer in the recent period." {class: info}
+    }
+    note: |md
+      - Customer `100000005` has no mock activity entry
+      - 200 `data.completeness` = `"COMPLETE"`, `data.items` = `[]`, `data.hasMore` = `false`
+      - Same for `100000004`, `100000006`, `100000008`, `100000009`, `100000010`
+      - A complete empty list is not an error; wording is **PROPOSED** (Q8)
+      - Never shown for a failed or partial read (S6, S7)
+      - The period is not named on screen because the response does not return it (Q4)
+    | {class: note}
+  }
+
+  s9: S9 More activity available (PROPOSED) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000014   -   times in Singapore time (SGT)" {class: text}
+      table: "[4] Activity (newest first)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 5
+        grid-gap: 4
+        h5: "[5] Time" {class: cell-head}; h6: "[6] Event" {class: cell-head}; h7: "[7] Login used" {class: cell-head}; h8: "[8] Channel" {class: cell-head}; h9: "[9] Outcome" {class: cell-head}
+        r1t: "02 Nov 2026 10:00:00" {class: cell}; r1e: "OTP_LOGIN" {class: cell}; r1l: "b*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "02 Nov 2026 09:00:00" {class: cell}; r2e: "PASSWORD_LOGIN" {class: cell}; r2l: "b*****@example.test" {class: cell}; r2c: "APP" {class: cell}; r2o: "SUCCESS" {class: cell}
+      }
+      more: "... 18 more rows (20 on this page)" {class: ghost}
+      next: "[11] Show more" {class: button-secondary}
+    }
+    note: |md
+      - **PROPOSED** customer `100000014` with 25 rows in the last 30 days; page size 20
+      - 200 `data.hasMore` = `true`; `data.nextPageToken` = opaque string (mock: base64url)
+      - [11] repeats the `GET` with `pageToken` = `nextPageToken`; rows are added below
+      - The token is never shown, kept in a URL or logged; the mock rejects a foreign token with 400 `INVALID_PAGE_TOKEN`
+      - When `hasMore` = `false`, [11] is not offered and `nextPageToken` = `null`
+      - The story gives no paging rule: [11] is **PROPOSED** (Q7)
+      - Every value for `100000014` is **PROPOSED** fixture data
+    | {class: note}
+  }
+
+  s10: S10 Customer not found - 404 (to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+      status: "[3] The requested resource was not found.   Reference: cr-xxxxxxxx" {class: error}
+      again: "[13] New search" {class: button-secondary}
+    }
+    note: |md
+      - 404 `error.code` = `RESOURCE_NOT_FOUND`
+      - `error.message` = "The requested resource was not found."
+      - Same result for `999999999` and for non-numeric `abc`
+      - Customer existence is not disclosed (contract)
+      - `metadata.correlationReference` = `cr-xxxxxxxx`
+      - [1] is not offered: the profile would be not found too; [13] starts a new search
+      - 400 `VALIDATION_ERROR` is not reachable here: no filters are sent; From/To rules are story 07
+      - Wording is mock text, not approved copy
+    | {class: note}
+  }
+
+  s11: S11 Not authorised - 403 (to story 09) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+      status: "[3] You are not authorized to perform this action.   Reference: cr-b14e8b03" {class: error}
+    }
+    note: |md
+      - Scenario `unknown-role` (Riley Example, `SUPERVISOR`)
+      - `onbehalf-user` and `no-role` give the same result
+      - 403 `error.code` = `ROLE_NOT_AUTHORIZED`
+      - `error.message` = "You are not authorized to perform this action."
+      - `metadata.correlationReference` = `cr-b14e8b03` (contract example)
+      - No rows and no customer data; hiding is not authorisation (story 09)
+    | {class: note}
+  }
+
+  s12: S12 Session expired - 401 (to story 02) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      nav: "Goes to /login?status=expired  ->  Story 02: Your session has expired" {class: info}
+    }
+    note: |md
+      - Scenario `unauthorized`: 401 `error.code` = `NOT_AUTHENTICATED`
+      - `error.message` = "Your session has expired. Sign in again to continue."
+      - Frontend ends the session and goes to `/login?status=expired`
+      - The sign-in heading is existing wording, pending approval
+      - No activity rows stay on screen; Back must not restore them (story 02)
+    | {class: note}
+  }
+}
+
+legend -> states: {style.opacity: 0}

@@ -1,0 +1,702 @@
+# Wireframe - Story 05: View customer profile
+# Story:     docs/stories/cco-portal-frontend/05-view-customer-profile.md
+# Contract:  docs/proposed-frontend-backend-api 1.yaml -> GET /customers/{customerReference} (getCustomerProfile, x-contract-status: proposed)
+#            PROPOSED here (not in contract or mock): customer name, ARCHIVED status, PARTIAL profile, deletion actions.
+# Mock data: mock-api/data/customers.json, mock-api/data/userProfile.json, mock-api/routes/customers.mjs, mock-api/lib/operations.mjs
+# Preview:   d2 --watch docs/wireframes/05-view-customer-profile.d2
+# Export:    d2 docs/wireframes/05-view-customer-profile.d2 docs/wireframes/05-view-customer-profile.svg
+# Low-fidelity layout only: not a visual design, not an antd component choice, and not approved copy.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 40
+  }
+}
+
+direction: down
+
+classes: {
+  card: {
+    style: {fill: "#f6f8fa"; stroke: "#8c959f"; border-radius: 8; font-size: 20; bold: true}
+  }
+  screen: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; border-radius: 4; font-size: 14}
+  }
+  bar: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13}
+  }
+  text: {
+    shape: text
+    style: {font-size: 14}
+  }
+  input: {
+    style: {fill: "#ffffff"; stroke: "#57606a"; border-radius: 2; font-size: 14; font-color: "#24292f"}
+  }
+  radio: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 12; font-size: 13}
+  }
+  button: {
+    style: {fill: "#24292f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-secondary: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; font-color: "#24292f"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-busy: {
+    style: {fill: "#8c959f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; stroke-dash: 3}
+  }
+  error: {
+    style: {fill: "#ffebe9"; stroke: "#cf222e"; font-color: "#82071e"; font-size: 13}
+  }
+  info: {
+    style: {fill: "#ddf4ff"; stroke: "#0969da"; font-color: "#0a3069"; font-size: 13}
+  }
+  warn: {
+    style: {fill: "#fff8c5"; stroke: "#9a6700"; font-color: "#4d2d00"; font-size: 13}
+  }
+  note: {
+    style: {fill: "#fffbdd"; stroke: "#d4a72c"; stroke-dash: 4; font-size: 13}
+  }
+  panel: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 4; font-size: 14; bold: true}
+  }
+  cell-head: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13; bold: true}
+  }
+  cell: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; font-size: 13}
+  }
+  badge-warn: {
+    style: {fill: "#fff8c5"; stroke: "#9a6700"; font-color: "#4d2d00"; border-radius: 12; font-size: 13; bold: true}
+  }
+  ghost: {
+    style: {fill: "#ffffff"; stroke: "#8c959f"; stroke-dash: 4; font-color: "#57606a"; font-size: 13}
+  }
+  skeleton: {
+    style: {fill: "#eaeef2"; stroke: "#d0d7de"; border-radius: 4}
+  }
+}
+
+title: |md
+  # Story 05 - View customer profile (wireframe)
+  Route `/customers/{customerReference}` (provisional) - `GET /customers/{customerReference}` (proposed) - values from `mock-api/` unless marked **PROPOSED**
+| {near: top-center}
+
+# --------------------------------------------------------------------------
+# Shared field annotations, mock-data matrix, action labels and open questions
+# Tables hold plain text only: D2 over-sizes markdown tables that contain code spans.
+# --------------------------------------------------------------------------
+
+legend: Field annotations and mock data {
+  class: card
+  grid-columns: 2
+  grid-gap: 24
+
+  col_a: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    fields: |md
+      ### Field annotations
+      - **[A] Header** - existing `PortalHeader`: Singtel logo, "CCO Portal", *Sign out*
+      - [A] shows no name or role today; the role comes from the mock scenario
+      - **[1] New search** (AC 6) -> navigates to `/customer-search` (story 03)
+      - [1] carries no customer data; it is offered in every profile state
+      - **[2] OnePass ID** -> `data.customerReference` (digits) - assumption, see Q1
+      - **[3] Name** -> **PROPOSED** `data.identity.name` (not in contract or mock, see Q2)
+      - **[4] ID type and number** -> `data.identity.documentType`, `data.identity.documentNumber`
+      - [4] shows the full value (no default masking); `identity.verified` is not shown
+      - **[5] Contactable mobile** -> `data.contact.mobile`
+      - **[6] Contactable email** -> `data.contact.email`
+      - **[7] Email verification** -> `data.contact.emailVerified`
+      - [7] `true` = "Verified", `false` = "Unverified", `null` = "Not recorded" (**PROPOSED** text)
+      - [7] uses a text label, never colour alone
+      - **[8] Profile status** -> `data.profileStatus` (`ACTIVE`, `null`; `ARCHIVED` **PROPOSED**)
+      - **[9] Linked logins** (all) -> `data.linkedAccounts[]`
+      - [9] Login = `loginId`; Level = `accountRole` (`OWNER` = Owner, `USER` = User, `null`)
+      - [9] Status = `status` as returned (`ACTIVE`, `SUSPENDED_1`, `SUSPENDED_2`, `TERMINATED`, `NA`)
+      - [9] Status codes are provisional in the contract; they are not approved labels
+      - [9] `accountReference` is kept for delink and not shown; `loginIdVerified` is not shown
+      - **[10] Account-changing actions** -> `data.availableActions[]`
+      - [10] Advisory only; render exactly the listed values and never decide from the role
+      - [10] An empty list renders nothing (hidden, not disabled; Open Business Decision 2)
+      - **[11] View activity log** -> story 06; hidden when `profileStatus` is `ARCHIVED` (**PROPOSED**)
+      - **[12] Status region** -> `role="alert"` for errors, `role="status"` for the partial notice
+      - [12] shows `error.message` and `metadata.correlationReference` as a support reference
+      - **[13] Try again** (503) -> repeats the same `GET`; the page keeps no earlier data
+      - **Privacy (PDPA):** show only the fields above; never put them in the URL, logs or telemetry
+      - Only `customerReference` is in the path; redact it from access logs (contract)
+      - Responses are `Cache-Control: no-store`
+    |
+
+    actions: ||md
+      ### Action labels (story 08 owns the confirmation)
+      - Selecting an action opens the story 08 preview; nothing changes from this page
+      - Hiding is a usability measure only; the Backend enforces roles (story 09)
+
+      | availableActions value | Label | Placement | Mock today |
+      |---|---|---|---|
+      | OWNER_TO_USER_DOWNGRADE | "Change to User Level" (story AC 4) | actions row | active Owner exists |
+      | CONTACT_EMAIL_CHANGE | "Change contact email" **PROPOSED** | actions row | always |
+      | LOGIN_DELINK | "Delink" **PROPOSED** | per login row (assumed) | more than one login |
+      | CONTACT_MOBILE_DELETION | "Delete contact mobile" **PROPOSED** | actions row | never |
+      | STANDALONE_PROFILE_DELETION | "Delete profile" **PROPOSED** | actions row | never |
+    ||
+  }
+
+  col_b: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    open: |md
+      ### Open questions (contract and business)
+      - **Q1** "OnePass ID" on the profile: contract has `customerReference` and per-login `loginId` only
+      - **Q2** Name is required by AC 1 but absent from `CustomerIdentity` and the mock
+      - **Q3** "Owner/User level" exists per linked login only; no profile-level value
+      - **Q4** No archived indicator in the contract; `profileStatus` is free text
+      - **Q5** Profile is all-or-nothing today (503, no stale data); AC 8 needs a partial form
+      - **Q6** Deletion actions stay unavailable until OQ-004 and DEP-004/007
+      - **Q7** "Standalone account" eligibility is Backend-owned; `100000002` is an assumed example
+      - **Q8** Other actions for archived accounts are not specified
+      - **Q9** Mock returns `correlationReference`; contract says `correlationId`
+      - **Q10** Profile route is provisional (`CUSTOMER_PROFILE_PATH` is `/customers`)
+      - Home Internet Filter (BR-020) is not shown: Should Have, follow-up story
+    |
+
+    needs: |md
+      ### Mock entries needed for **PROPOSED** values
+      - `identity.name` on every customer in `mock-api/data/customers.json`
+      - New customers `100000011` (archived) and `100000012` (partial contact)
+      - Archived customers: no `CONTACT_EMAIL_CHANGE` in `availableActions`
+      - `STANDALONE_PROFILE_DELETION` and `CONTACT_MOBILE_DELETION` in `mock-api/lib/operations.mjs`
+    |
+
+    mock: ||md
+      ### Mock data matrix (caller, customer -> outcome)
+      - Select a scenario with header `x-mock-scenario` or env `MOCK_SCENARIO`
+
+      | Scenario | customerReference | Outcome |
+      |---|---|---|
+      | customer-care-officer | 100000001 | 200; availableActions []; email unverified (S1) |
+      | team-leader | 100000001 | 200; three actions (S2) |
+      | team-leader-onbehalf | 100000001 | same as team-leader (mock maps it to TEAM_LEADER) |
+      | team-leader | 100000002 | 200; CONTACT_EMAIL_CHANGE only (S3) |
+      | team-leader | 100000005 | 200; single Owner; two actions |
+      | team-leader | 100000003 | 200; long values; SUSPENDED_1, SUSPENDED_2, TERMINATED |
+      | team-leader | 100000008 | 200; three actions; delink preview may reject (story 08) |
+      | customer-care-officer | 100000004 | 200; nulls everywhere (S5) |
+      | team-leader | 100000011 **PROPOSED** | profileStatus ARCHIVED (S4) |
+      | customer-care-officer | 100000012 **PROPOSED** | PARTIAL profile (S6) |
+      | any caller | 999999999 or abc | 404 RESOURCE_NOT_FOUND (S9) |
+      | unknown-role, onbehalf-user, no-role | any | 403 ROLE_NOT_AUTHORIZED (S10) |
+      | unauthorized | any | 401 NOT_AUTHENTICATED (S11) |
+      | unavailable | any | 503 DEPENDENCY_UNAVAILABLE (S8) |
+    ||
+  }
+}
+
+# --------------------------------------------------------------------------
+# Screen states
+# grid-rows is declared before grid-columns so cells fill row by row.
+# --------------------------------------------------------------------------
+
+states: Screen states {
+  grid-rows: 6
+  grid-columns: 2
+  grid-gap: 40
+  style: {fill: transparent; stroke-width: 0; font-size: 22; bold: true}
+
+  s1: S1 Customer Care Officer view (AC 1, 2, 3, 6 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      details: "Customer details" {
+        class: panel
+        grid-rows: 7
+        grid-columns: 2
+        grid-gap: 4
+        k2: "[2] OnePass ID" {class: cell-head}; v2: "100000001" {class: cell}
+        k3: "[3] Name" {class: cell-head}; v3: "Sample Customer One" {class: cell}
+        k4: "[4] ID type and number" {class: cell-head}; v4: "NRIC  S1234567D" {class: cell}
+        k5: "[5] Contactable mobile" {class: cell-head}; v5: "+6591234567" {class: cell}
+        k6: "[6] Contactable email" {class: cell-head}; v6: "customer@example.test" {class: cell}
+        k7: "[7] Email verification" {class: cell-head}; v7: "Unverified" {class: badge-warn}
+        k8: "[8] Profile status" {class: cell-head}; v8: "ACTIVE" {class: cell}
+      }
+      logins: "[9] Linked logins (2)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 3
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "Owner" {class: cell}; r1c: "ACTIVE" {class: cell}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}
+      }
+      actions: "[10] (no account-changing actions rendered)" {class: ghost}
+      activity: "[11] View activity log" {class: button-secondary}
+    }
+    note: |md
+      - Scenario `customer-care-officer` (Alex Example, `CUSTOMER_CARE_OFFICER`)
+      - 200 `data.customerReference` = `"100000001"`, `data.profileStatus` = `"ACTIVE"`
+      - `data.identity` = `{ documentType: "NRIC", documentNumber: "S1234567D" }`
+      - `data.contact` = `{ email: "customer@example.test", mobile: "+6591234567" }`
+      - `data.contact.emailVerified` = `false` -> "Unverified" (AC 2)
+      - `data.linkedAccounts` = OWNER/ACTIVE and USER/ACTIVE (AC 1)
+      - `data.availableActions` = `[]` -> no change actions (AC 3)
+      - [1] opens a blank search; no customer value goes into the URL (AC 6)
+      - [3] is **PROPOSED**: needs `identity.name` in the mock
+    | {class: note}
+  }
+
+  s2: S2 Team Leader on an Owner account (AC 4, 6 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      details: "Customer details" {
+        class: panel
+        grid-rows: 7
+        grid-columns: 2
+        grid-gap: 4
+        k2: "[2] OnePass ID" {class: cell-head}; v2: "100000001" {class: cell}
+        k3: "[3] Name" {class: cell-head}; v3: "Sample Customer One" {class: cell}
+        k4: "[4] ID type and number" {class: cell-head}; v4: "NRIC  S1234567D" {class: cell}
+        k5: "[5] Contactable mobile" {class: cell-head}; v5: "+6591234567" {class: cell}
+        k6: "[6] Contactable email" {class: cell-head}; v6: "customer@example.test" {class: cell}
+        k7: "[7] Email verification" {class: cell-head}; v7: "Unverified" {class: badge-warn}
+        k8: "[8] Profile status" {class: cell-head}; v8: "ACTIVE" {class: cell}
+      }
+      logins: "[9] Linked logins (2)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 4
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}; th4: "Action" {class: cell-head}
+        r1a: "customer.login@example.test" {class: cell}; r1b: "Owner" {class: cell}; r1c: "ACTIVE" {class: cell}; r1d: "[10] Delink" {class: button-secondary}
+        r2a: "second.login@example.test" {class: cell}; r2b: "User" {class: cell}; r2c: "ACTIVE" {class: cell}; r2d: "[10] Delink" {class: button-secondary}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        a1: "[10] Change to User Level" {class: button}
+        a2: "[10] Change contact email" {class: button}
+      }
+      activity: "[11] View activity log" {class: button-secondary}
+    }
+    note: |md
+      - Scenario `team-leader` (Taylor Example, `TEAM_LEADER`)
+      - `team-leader-onbehalf` (Morgan Example) returns the same list
+      - `data.availableActions` = `["OWNER_TO_USER_DOWNGRADE", "CONTACT_EMAIL_CHANGE", "LOGIN_DELINK"]`
+      - Owner present -> "Change to User Level" (AC 4)
+      - `LOGIN_DELINK` -> per-row "Delink" (placement is an assumption)
+      - Actions are advisory; each preview is re-checked by the Backend (story 08, 09)
+      - Same profile fields as S1; `emailVerified` = `false`
+    | {class: note}
+  }
+
+  s3: S3 Team Leader on a standalone User account (AC 4 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      details: "Customer details" {
+        class: panel
+        grid-rows: 7
+        grid-columns: 2
+        grid-gap: 4
+        k2: "[2] OnePass ID" {class: cell-head}; v2: "100000002" {class: cell}
+        k3: "[3] Name" {class: cell-head}; v3: "Sample Customer Two" {class: cell}
+        k4: "[4] ID type and number" {class: cell-head}; v4: "NRIC  S0000002I" {class: cell}
+        k5: "[5] Contactable mobile" {class: cell-head}; v5: "+6580000002" {class: cell}
+        k6: "[6] Contactable email" {class: cell-head}; v6: "only.user@example.test" {class: cell}
+        k7: "[7] Email verification" {class: cell-head}; v7: "Verified" {class: cell}
+        k8: "[8] Profile status" {class: cell-head}; v8: "ACTIVE" {class: cell}
+      }
+      logins: "[9] Linked logins (1)" {
+        class: panel
+        grid-rows: 2
+        grid-columns: 3
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}
+        r1a: "only.user@example.test" {class: cell}; r1b: "User" {class: cell}; r1c: "ACTIVE" {class: cell}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        a1: "[10] Change contact email" {class: button}
+        a2: "[10] Delete profile (PROPOSED)" {class: ghost}
+      }
+      activity: "[11] View activity log" {class: button-secondary}
+    }
+    note: |md
+      - Scenario `team-leader`, customer `100000002` (one User login)
+      - `data.availableActions` = `["CONTACT_EMAIL_CHANGE"]`
+      - No Owner -> no "Change to User Level"; one login -> no "Delink"
+      - **PROPOSED** `STANDALONE_PROFILE_DELETION` -> "Delete profile" (AC 4)
+      - Mock never returns it today; contract keeps deletion unavailable (Q6)
+      - `data.contact.emailVerified` = `true` -> "Verified"
+    | {class: note}
+  }
+
+  s4: S4 Archived account (AC 5 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      details: "Customer details" {
+        class: panel
+        grid-rows: 7
+        grid-columns: 2
+        grid-gap: 4
+        k2: "[2] OnePass ID" {class: cell-head}; v2: "100000011" {class: cell}
+        k3: "[3] Name" {class: cell-head}; v3: "Sample Customer Eleven" {class: cell}
+        k4: "[4] ID type and number" {class: cell-head}; v4: "NRIC  S0000011J" {class: cell}
+        k5: "[5] Contactable mobile" {class: cell-head}; v5: "+6580000011" {class: cell}
+        k6: "[6] Contactable email" {class: cell-head}; v6: "archived.customer@example.test" {class: cell}
+        k7: "[7] Email verification" {class: cell-head}; v7: "Verified" {class: cell}
+        k8: "[8] Profile status" {class: cell-head}; v8: "ARCHIVED" {class: badge-warn}
+      }
+      logins: "[9] Linked logins (1)" {
+        class: panel
+        grid-rows: 2
+        grid-columns: 3
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}
+        r1a: "archived.customer@example.test" {class: cell}; r1b: "User" {class: cell}; r1c: "ACTIVE" {class: cell}
+      }
+      absent: "[10] Change contact email and [11] View activity log are not offered" {class: ghost}
+    }
+    note: |md
+      - **PROPOSED** customer `100000011`, scenario `team-leader`
+      - **PROPOSED** `data.profileStatus` = `"ARCHIVED"` (Q4)
+      - `data.availableActions` = `[]`: no `CONTACT_EMAIL_CHANGE`
+      - Mock offers `CONTACT_EMAIL_CHANGE` to everyone today; it must skip archived
+      - [11] is hidden from `profileStatus`; direct activity requests are refused (story 06)
+      - Other actions for archived accounts are not specified (Q8)
+      - All values for `100000011` are **PROPOSED** fixture data
+    | {class: note}
+  }
+
+  s5: S5 Values not recorded (AC 1 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      details: "Customer details" {
+        class: panel
+        grid-rows: 7
+        grid-columns: 2
+        grid-gap: 4
+        k2: "[2] OnePass ID" {class: cell-head}; v2: "100000004" {class: cell}
+        k3: "[3] Name" {class: cell-head}; v3: "Not recorded" {class: cell}
+        k4: "[4] ID type and number" {class: cell-head}; v4: "Not recorded" {class: cell}
+        k5: "[5] Contactable mobile" {class: cell-head}; v5: "Not recorded" {class: cell}
+        k6: "[6] Contactable email" {class: cell-head}; v6: "Not recorded" {class: cell}
+        k7: "[7] Email verification" {class: cell-head}; v7: "Not recorded" {class: cell}
+        k8: "[8] Profile status" {class: cell-head}; v8: "Not recorded" {class: cell}
+      }
+      logins: "[9] Linked logins (1)" {
+        class: panel
+        grid-rows: 2
+        grid-columns: 3
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}
+        r1a: "sparse.profile@example.test" {class: cell}; r1b: "Not recorded" {class: cell}; r1c: "NA" {class: cell}
+      }
+      actions: "[10] (no account-changing actions rendered)" {class: ghost}
+      activity: "[11] View activity log" {class: button-secondary}
+    }
+    note: |md
+      - Scenario `customer-care-officer`, customer `100000004`
+      - `data.identity` = `{ documentType: null, documentNumber: null, verified: null }`
+      - `data.contact` = `{ email: null, emailVerified: null, mobile: null }`
+      - `data.profileStatus` = `null`
+      - Login `accountRole` = `null`, `status` = `"NA"`, `loginIdVerified` = `null`
+      - `null` shows "Not recorded" (**PROPOSED** wording); `NA` is shown as returned
+      - "Not recorded" differs from "unavailable" (see S6)
+    | {class: note}
+  }
+
+  s6: S6 Contact details unavailable, PROPOSED (AC 8 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      status: "[12] Contact details are temporarily unavailable. The rest of the profile is shown.   Reference: cr-xxxxxxxx" {class: warn}
+      details: "Customer details" {
+        class: panel
+        grid-rows: 7
+        grid-columns: 2
+        grid-gap: 4
+        k2: "[2] OnePass ID" {class: cell-head}; v2: "100000012" {class: cell}
+        k3: "[3] Name" {class: cell-head}; v3: "Sample Customer Twelve" {class: cell}
+        k4: "[4] ID type and number" {class: cell-head}; v4: "NRIC  S0000012J" {class: cell}
+        k5: "[5] Contactable mobile" {class: cell-head}; v5: "Unavailable" {class: badge-warn}
+        k6: "[6] Contactable email" {class: cell-head}; v6: "Unavailable" {class: badge-warn}
+        k7: "[7] Email verification" {class: cell-head}; v7: "Unavailable" {class: badge-warn}
+        k8: "[8] Profile status" {class: cell-head}; v8: "ACTIVE" {class: cell}
+      }
+      logins: "[9] Linked logins (1)" {
+        class: panel
+        grid-rows: 2
+        grid-columns: 3
+        grid-gap: 4
+        th1: "Login" {class: cell-head}; th2: "Level" {class: cell-head}; th3: "Status" {class: cell-head}
+        r1a: "partial.contact@example.test" {class: cell}; r1b: "Owner" {class: cell}; r1c: "ACTIVE" {class: cell}
+      }
+      activity: "[11] View activity log" {class: button-secondary}
+    }
+    note: |md
+      - **PROPOSED** customer `100000012`, scenario `customer-care-officer`
+      - **PROPOSED** 200 `data.completeness` = `"PARTIAL"`
+      - **PROPOSED** `data.unavailableSections` = `["CONTACT"]` (Q5)
+      - `data.contact` = `{ email: null, emailVerified: null, mobile: null }`: never stale values
+      - Frontend maps `CONTACT` to "Contact details"; notice wording is **PROPOSED**
+      - Empty or `null` cannot mean unavailable: `linkedAccounts: []` reads as "no logins"
+      - `metadata.correlationReference` = `cr-xxxxxxxx` (mock generates `cr-` + 8 hex)
+      - Mirrors `completeness` on the activity response; [1] and [11] stay usable
+    | {class: note}
+  }
+
+  s7: S7 Loading profile (in flight) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      status: "[12] Loading customer profile..." {class: info}
+      sk1: "" {class: skeleton; width: 420; height: 20}
+      sk2: "" {class: skeleton; width: 420; height: 20}
+      sk3: "" {class: skeleton; width: 420; height: 20}
+    }
+    note: |md
+      - `GET /customers/100000001`: no body; the session identifies the caller
+      - [12] is `role="status"` with `aria-busy="true"`
+      - Placeholders hold no customer data
+      - [1] stays enabled so the officer can abandon the wait
+      - No earlier customer's data stays on screen
+    | {class: note}
+  }
+
+  s8: S8 Profile unavailable - 503 (AC 8 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[12] The service is temporarily unavailable.   Reference: cr-b14e8b05" {class: warn}
+      buttons: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        retry: "[13] Try again" {class: button}
+        again: "[1] New search" {class: button-secondary}
+      }
+    }
+    note: |md
+      - Scenario `unavailable`: 503 `error.code` = `DEPENDENCY_UNAVAILABLE`
+      - `error.message` = "The service is temporarily unavailable."
+      - Contract text adds "No stale customer data was returned." and `nextStep` (not in mock)
+      - `metadata.correlationReference` = `cr-b14e8b05` (contract example)
+      - No profile field is rendered; [13] repeats the same `GET`
+      - Wording is mock text, not approved copy
+    | {class: note}
+  }
+
+  s9: S9 Customer not found - 404 (story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[12] The requested resource was not found.   Reference: cr-xxxxxxxx" {class: error}
+      again: "[1] New search" {class: button-secondary}
+    }
+    note: |md
+      - 404 `error.code` = `RESOURCE_NOT_FOUND`
+      - `error.message` = "The requested resource was not found."
+      - Same result for `999999999` and for non-numeric `abc`
+      - Existence of a customer is not disclosed (contract)
+      - `metadata.correlationReference` = `cr-xxxxxxxx`
+      - Wording is mock text, not approved copy
+    | {class: note}
+  }
+
+  s10: S10 Not authorised - 403 (to story 09) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+      status: "[12] You are not authorized to perform this action.   Reference: cr-b14e8b03" {class: error}
+    }
+    note: |md
+      - Scenario `unknown-role` (Riley Example, `SUPERVISOR`)
+      - `onbehalf-user` and `no-role` give the same result
+      - 403 `error.code` = `ROLE_NOT_AUTHORIZED`
+      - `error.message` = "You are not authorized to perform this action."
+      - `metadata.correlationReference` = `cr-b14e8b03` (contract example)
+      - No customer data and no actions; hiding is not authorisation (story 09)
+    | {class: note}
+  }
+
+  s11: S11 Session expired - 401 (to story 02) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      nav: "Goes to /login?status=expired  ->  Story 02: Your session has expired" {class: info}
+    }
+    note: |md
+      - Scenario `unauthorized`: 401 `error.code` = `NOT_AUTHENTICATED`
+      - `error.message` = "Your session has expired. Sign in again to continue."
+      - Frontend ends the session and goes to `/login?status=expired`
+      - The sign-in heading is existing wording, pending approval
+      - No customer data stays on screen; Back must not restore it (story 02)
+    | {class: note}
+  }
+
+  s12: S12 No LDAP view or Correct Data (AC 7 to story 05) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer profile" {class: text; style.font-size: 22; style.bold: true}
+        again: "[1] New search" {class: button-secondary}
+      }
+      details: "[2]-[8] Customer details" {class: panel}
+      logins: "[9] Linked logins" {class: panel}
+      actions: "[10] Only the values in availableActions" {class: panel}
+      activity: "[11] View activity log" {class: button-secondary}
+      ldap: "(absent) Directory (LDAP) data view" {class: ghost}
+      correct: "(absent) Correct Data function" {class: ghost}
+    }
+    note: |md
+      - Applies to every role: CCO, Team Leader, Team Leader OnBehalf
+      - No LDAP section, link, button or route; no "Correct Data" function
+      - Contract: capability `ldap-view-and-correction` is confirmed-retired (FR-054)
+      - No API operation exists; the `availableActions` enum has no correction action
+      - Test: profile and navigation hold no "LDAP" or "Correct Data" text
+      - BR-068 is an acceptance condition of this story
+    | {class: note}
+  }
+}
+
+legend -> states: {style.opacity: 0}

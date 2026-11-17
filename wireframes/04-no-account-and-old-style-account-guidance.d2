@@ -1,0 +1,279 @@
+# Wireframe - Story 04: Get clear guidance when no account is found
+# Story:     docs/stories/cco-portal-frontend/04-no-account-and-old-style-account-guidance.md
+# Contract:  docs/proposed-frontend-backend-api 1.yaml -> POST /customers/search (x-contract-status: proposed)
+#            NO_ACCOUNT and OLD_STYLE_ACCOUNT_ONLY outcomes are NOT in the contract yet (PROPOSED here).
+# Mock data: mock-api/data/customers.json, mock-api/routes/customers.mjs, mock-api/lib/session.mjs
+# Preview:   d2 --watch docs/wireframes/04-no-account-and-old-style-account-guidance.d2
+# Export:    d2 docs/wireframes/04-no-account-and-old-style-account-guidance.d2 docs/wireframes/04-no-account-and-old-style-account-guidance.svg
+# Low-fidelity layout only: not a visual design, not an antd component choice, and not approved copy.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 40
+  }
+}
+
+direction: down
+
+classes: {
+  card: {
+    style: {fill: "#f6f8fa"; stroke: "#8c959f"; border-radius: 8; font-size: 20; bold: true}
+  }
+  screen: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; border-radius: 4; font-size: 14}
+  }
+  bar: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13}
+  }
+  text: {
+    shape: text
+    style: {font-size: 14}
+  }
+  input: {
+    style: {fill: "#ffffff"; stroke: "#57606a"; border-radius: 2; font-size: 14; font-color: "#24292f"}
+  }
+  button: {
+    style: {fill: "#24292f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-secondary: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; font-color: "#24292f"; border-radius: 4; font-size: 14; bold: true}
+  }
+  error: {
+    style: {fill: "#ffebe9"; stroke: "#cf222e"; font-color: "#82071e"; font-size: 13}
+  }
+  info: {
+    style: {fill: "#ddf4ff"; stroke: "#0969da"; font-color: "#0a3069"; font-size: 13}
+  }
+  warn: {
+    style: {fill: "#fff8c5"; stroke: "#9a6700"; font-color: "#4d2d00"; font-size: 13}
+  }
+  note: {
+    style: {fill: "#fffbdd"; stroke: "#d4a72c"; stroke-dash: 4; font-size: 13}
+  }
+}
+
+title: |md
+  # Story 04 - No account / old-style account guidance (wireframe)
+  Route `/customer-search` - `POST /customers/search` (proposed) - values from `mock-api/` unless marked **PROPOSED**
+| {near: top-center}
+
+# --------------------------------------------------------------------------
+# Shared field annotations, open contract questions and mock-data matrix
+# --------------------------------------------------------------------------
+
+legend: Field annotations and mock data {
+  class: card
+  grid-columns: 2
+  grid-gap: 24
+
+  fields: |md
+    ### Field annotations
+    Markers **[A]** and **[1]-[3]** are the same as story 03
+    (header, Search by, search value, Search button).
+
+    **[4] Result panel** (below the form, same page) -> `data.outcome`.
+    `role="status"` for outcomes, `role="alert"` when unavailable.
+    Moves no focus on its own; it is announced to assistive tech.
+
+    **[5] Outcome heading** -> by `data.outcome`
+    - `NO_ACCOUNT` **PROPOSED** -> "No OnePass account found"
+    - `OLD_STYLE_ACCOUNT_ONLY` **PROPOSED** -> "Old-style account only"
+    - 503 `DEPENDENCY_UNAVAILABLE` -> "Information temporarily unavailable"
+
+    **[6] Guidance text** -> `data.message` (Backend-owned, not approved).
+    Wording is to be agreed with Customer Care Operations.
+    Message only: no old-style screens or password reset (OBD 6).
+
+    **[7] New search** button (secondary). Clears [2] and [4],
+    keeps [1], moves focus to [2]. Assumption: confirm with the business.
+    The form also stays editable, so the officer can just edit and Search.
+
+    **[8] Try again** button (503 only). Repeats the same search.
+    Inputs are kept. Never shown with "no account" wording.
+
+    **Privacy:** the search value is not echoed into the URL, logs or
+    telemetry. Show `metadata.correlationId` as a support reference.
+  |
+
+  mock: ||md
+    ### Mock searches -> outcome (today vs proposed)
+    | Search by | `criterionType` | value | Mock returns today | Proposed outcome |
+    |---|---|---|---|---|
+    | NRIC/FIN | `NRIC_FIN` | `S9999999Z` | `NO_UNIQUE_MATCH` | `NO_ACCOUNT` **PROPOSED** |
+    | Contactable email | `CONTACT_EMAIL` | `nobody@example.test` | `NO_UNIQUE_MATCH` | `NO_ACCOUNT` **PROPOSED** |
+    | OnePass ID | `LOGIN_ID` | `old.style@example.test` **PROPOSED** | `NO_UNIQUE_MATCH` | `OLD_STYLE_ACCOUNT_ONLY` **PROPOSED** |
+    | any valid search | any | `S1234567D`, header `x-mock-scenario: unavailable` | 503 `DEPENDENCY_UNAVAILABLE` | 503 (as today) |
+
+    ### Open questions (contract and business)
+    - Contract `outcome` has only `UNIQUE_MATCH`, `NO_UNIQUE_MATCH`, `UNSUPPORTED_SEARCH`.
+    - `NO_UNIQUE_MATCH` says no existence distinction is disclosed. This conflicts with AC 1-2 and BRD E-007.
+    - Proposed: add `NO_ACCOUNT` and `OLD_STYLE_ACCOUNT_ONLY`; keep `NO_UNIQUE_MATCH` for ambiguous matches.
+    - Needs API owner and privacy review (the distinction reveals account existence).
+    - Until then the Frontend can only show the generic `NO_UNIQUE_MATCH` message (state S5).
+    - Add an old-style fixture (`old.style@example.test`) to `mock-api/data/customers.json`.
+    - The mock returns `correlationReference`; the contract now says `correlationId`.
+    - The mock 503 text lacks the contract's "No stale customer data was returned."
+  ||
+}
+
+# --------------------------------------------------------------------------
+# Screen states
+# --------------------------------------------------------------------------
+
+states: Screen states {
+  grid-rows: 3
+  grid-columns: 2
+  grid-gap: 40
+  style: {fill: transparent; stroke-width: 0; font-size: 22; bold: true}
+
+  s1: S1 No OnePass account (AC 1, 3) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  (o) NRIC/FIN    ( ) OnePass ID    ( ) Contactable email" {class: text}
+      value: "[2] S9999999Z" {class: input}
+      search: "[3] Search" {class: button}
+      result: "" {
+        class: info
+        grid-columns: 1
+        grid-gap: 8
+        heading: "[5] No OnePass account found" {class: text; style.bold: true; style.font-color: "#0a3069"}
+        body: "[6] No OnePass account matches these details." {class: text; style.font-color: "#0a3069"}
+        again: "[7] New search" {class: button-secondary}
+      }
+    }
+    note: |md
+      - 200 `data.outcome` = `NO_ACCOUNT` **PROPOSED**
+      - `data.customerReference` = `null`
+      - `metadata.correlationId` = `cr-9c2a0451`
+      - Mock today: `NO_UNIQUE_MATCH` (see S5).
+    | {class: note}
+  }
+
+  s2: S2 Old-style account only (AC 2, 3) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  ( ) NRIC/FIN    (o) OnePass ID    ( ) Contactable email" {class: text}
+      value: "[2] old.style@example.test" {class: input}
+      search: "[3] Search" {class: button}
+      result: "" {
+        class: warn
+        grid-columns: 1
+        grid-gap: 8
+        heading: "[5] Old-style account only" {class: text; style.bold: true; style.font-color: "#4d2d00"}
+        body: "[6] Only an old-style account exists. The customer must sign up for a new OnePass account." {class: text; style.font-color: "#4d2d00"}
+        again: "[7] New search" {class: button-secondary}
+      }
+    }
+    note: |md
+      - 200 `data.outcome` = `OLD_STYLE_ACCOUNT_ONLY` **PROPOSED**
+      - `data.customerReference` = `null`
+      - No profile, links or reset actions (OBD 6).
+      - Fixture `old.style@example.test` **PROPOSED**.
+    | {class: note}
+  }
+
+  s3: S3 New search from the same page (AC 3) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  (o) NRIC/FIN    ( ) OnePass ID    ( ) Contactable email" {class: text}
+      field_label: "[2] NRIC/FIN (required)" {class: text}
+      value: "e.g. S1234567D" {class: input; style.font-color: "#8c959f"; style.stroke-width: 3}
+      search: "[3] Search" {class: button}
+      status: "[4] (result panel cleared)" {class: text; style.font-color: "#8c959f"}
+    }
+    note: |md
+      - After [7]: [2] and [4] are cleared.
+      - Focus moves to [2] (thick outline).
+      - Selected [1] is kept. No request is sent.
+      - Editing [2] and pressing [3] works too.
+    | {class: note}
+  }
+
+  s4: S4 Lookup unavailable (AC 4) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  (o) NRIC/FIN    ( ) OnePass ID    ( ) Contactable email" {class: text}
+      value: "[2] S1234567D" {class: input}
+      search: "[3] Search" {class: button}
+      result: "" {
+        class: error
+        grid-columns: 1
+        grid-gap: 8
+        heading: "[5] Information temporarily unavailable" {class: text; style.bold: true; style.font-color: "#82071e"}
+        body: "[6] The service is temporarily unavailable. Reference: cr-b14e8b05" {class: text; style.font-color: "#82071e"}
+        retry: "[8] Try again" {class: button-secondary}
+      }
+    }
+    note: |md
+      - 503 `error.code` = `DEPENDENCY_UNAVAILABLE`
+      - `error.message` from contract example.
+      - Never shown as "no account" (reads are not made empty).
+      - Mock: header `x-mock-scenario: unavailable`.
+    | {class: note}
+  }
+
+  s5: S5 Generic no match - contract today {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  (o) NRIC/FIN    ( ) OnePass ID    ( ) Contactable email" {class: text}
+      value: "[2] S9999999Z" {class: input}
+      search: "[3] Search" {class: button}
+      result: "" {
+        class: info
+        grid-columns: 1
+        grid-gap: 8
+        body: "[6] No unique customer match was found. Check the details or try another identifier." {class: text; style.font-color: "#0a3069"}
+        again: "[7] New search" {class: button-secondary}
+      }
+    }
+    note: |md
+      - 200 `data.outcome` = `NO_UNIQUE_MATCH`
+      - Fallback if the Backend adds no new outcomes.
+      - Does NOT meet AC 1-2: no "no account" or "old-style".
+      - Also covers ambiguous matches; shows `data.message` only.
+    | {class: note}
+  }
+}
+
+legend -> states: {style.opacity: 0}

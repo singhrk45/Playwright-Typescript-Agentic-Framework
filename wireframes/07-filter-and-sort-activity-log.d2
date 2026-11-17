@@ -1,0 +1,1023 @@
+# Wireframe - Story 07: Filter and sort the activity log
+# Story:     docs/stories/cco-portal-frontend/07-filter-and-sort-activity-log.md
+# Contract:  docs/proposed-frontend-backend-api 1.yaml -> GET /customers/{customerReference}/activity (getCustomerActivity, x-contract-status: proposed)
+#            In the contract: fromDate, toDate, sortBy (timestamp only), sortDirection, pageSize, pageToken.
+#            PROPOSED here (not in contract or mock): linked-login filter (accountReference), sortBy event/maskedLogin/channel/outcome,
+#            Clear filters, filtered empty message, customer 100000013 (503), mock fixture tags for the login filter.
+# Mock data: mock-api/data/customers.json (activity, linkedAccounts), mock-api/data/userProfile.json, mock-api/routes/customers.mjs (parseActivityQuery), mock-api/lib/session.mjs
+# Preview:   d2 --watch docs/wireframes/07-filter-and-sort-activity-log.d2
+# Export:    d2 docs/wireframes/07-filter-and-sort-activity-log.d2 docs/wireframes/07-filter-and-sort-activity-log.svg
+# Low-fidelity layout only: not a visual design, not an antd component choice, and not approved copy.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 40
+  }
+}
+
+direction: down
+
+classes: {
+  card: {
+    style: {fill: "#f6f8fa"; stroke: "#8c959f"; border-radius: 8; font-size: 20; bold: true}
+  }
+  screen: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; border-radius: 4; font-size: 14}
+  }
+  bar: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13}
+  }
+  text: {
+    shape: text
+    style: {font-size: 14}
+  }
+  input: {
+    style: {fill: "#ffffff"; stroke: "#57606a"; border-radius: 2; font-size: 14; font-color: "#24292f"}
+  }
+  input-error: {
+    style: {fill: "#ffffff"; stroke: "#cf222e"; stroke-width: 2; border-radius: 2; font-size: 14; font-color: "#24292f"}
+  }
+  input-disabled: {
+    style: {fill: "#eaeef2"; stroke: "#d0d7de"; border-radius: 2; font-size: 14; font-color: "#57606a"}
+  }
+  radio: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 12; font-size: 13}
+  }
+  button: {
+    style: {fill: "#24292f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-secondary: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; font-color: "#24292f"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-busy: {
+    style: {fill: "#8c959f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; stroke-dash: 3}
+  }
+  error: {
+    style: {fill: "#ffebe9"; stroke: "#cf222e"; font-color: "#82071e"; font-size: 13}
+  }
+  info: {
+    style: {fill: "#ddf4ff"; stroke: "#0969da"; font-color: "#0a3069"; font-size: 13}
+  }
+  warn: {
+    style: {fill: "#fff8c5"; stroke: "#9a6700"; font-color: "#4d2d00"; font-size: 13}
+  }
+  note: {
+    style: {fill: "#fffbdd"; stroke: "#d4a72c"; stroke-dash: 4; font-size: 13}
+  }
+  panel: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 4; font-size: 14; bold: true}
+  }
+  cell-head: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13; bold: true}
+  }
+  cell-sort: {
+    style: {fill: "#ddf4ff"; stroke: "#0969da"; font-color: "#0a3069"; font-size: 13; bold: true}
+  }
+  cell: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; font-size: 13}
+  }
+  cell-missing: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; font-color: "#57606a"; font-size: 13; italic: true}
+  }
+  ghost: {
+    style: {fill: "#ffffff"; stroke: "#8c959f"; stroke-dash: 4; font-color: "#57606a"; font-size: 13}
+  }
+  skeleton: {
+    style: {fill: "#eaeef2"; stroke: "#d0d7de"; border-radius: 4}
+  }
+  spacer: {
+    style: {fill: transparent; stroke-width: 0}
+  }
+}
+
+title: |md
+  # Story 07 - Filter and sort the activity log (wireframe)
+  Route `/customers/{customerReference}/activity` (provisional, same screen as story 06) - `GET /customers/{customerReference}/activity` (proposed) - values from `mock-api/` unless marked **PROPOSED**
+| {near: top-center}
+
+# --------------------------------------------------------------------------
+# Shared field annotations, mock-data matrix and open questions
+# Tables hold plain text only: D2 over-sizes markdown tables that contain code spans.
+# --------------------------------------------------------------------------
+
+legend: Field annotations and mock data {
+  class: card
+  grid-columns: 2
+  grid-gap: 24
+
+  col_a: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    fields: |md
+      ### Field annotations (shared chrome and results: story 06)
+      - **[A] Header** - existing `PortalHeader`: Singtel logo, "CCO Portal", *Sign out*
+      - **[1] Back to profile** -> `/customers/{customerReference}` of the same customer (story 06 [1])
+      - **[2] Context** -> route `customerReference`; `data.displayTimeZone` = `Asia/Singapore` (story 06 [2])
+      - **[3] Status region** -> `role="status"` (loading, PARTIAL notice); `role="alert"` (errors)
+      - [3] shows `error.message` and `metadata.correlationReference` as a support reference
+      - **[4] Linked login** (optional, one choice) -> query `accountReference` (**PROPOSED**, Q1)
+      - [4] options = profile `data.linkedAccounts[]`: value `accountReference`, label `loginId` (Q2, Q3)
+      - [4] first option "All linked logins" sends no parameter; native select with a visible label
+      - **[5] From date** (optional alone) -> query `fromDate`, `YYYY-MM-DD`, Singapore calendar date, inclusive
+      - **[6] To date** (optional) -> query `toDate`, same format; needs [5] (BRULE-016)
+      - [5] and [6] show dates as 28 Oct 2026 (**PROPOSED** format); visible labels, not placeholders
+      - **[7] Apply filter** -> repeats the `GET` with the chosen values; submit button, so Enter works
+      - [7] checks the date rules first (AC 3, AC 4); a rejected form sends no request; disabled while loading
+      - **[8] Clear filters** (**PROPOSED**) -> empties [4] to [6], reloads the default period, keeps the sort
+      - **[9] Field error** -> client rule, or `error.violations[]` where `field` = `fromDate` or `toDate`
+      - [9] sits under its input with `aria-invalid="true"` and `aria-describedby`; never echoes the value
+      - **[10] Activity table** -> `data.items[]` after filtering and sorting (story 06 [4] to [9])
+      - **[11] to [15] Sort headers** -> `sortBy` + `sortDirection`; button in a `th` with `aria-sort`
+      - First click sorts ascending, the next toggles (**PROPOSED**); one active sort; default Time, newest first
+      - **[16] No match message** -> `data.items` = `[]` with `COMPLETE` (**PROPOSED** wording)
+      - **[17] Try again** -> repeats the same `GET` with the same filters and sort (story 06 [12])
+      - **[18] New search** (404 only) -> `/customer-search` (story 03; story 06 [13])
+      - Any filter or sort change restarts at page 1; a `pageToken` is never reused for another query
+      - PARTIAL notice and Show more behave as in story 06 (S7, S9) and keep [4] to [8] on screen
+      - **Privacy (PDPA):** logins arrive masked and stay masked; option labels follow the profile (story 05)
+      - Filter and sort values stay in screen state, not the address bar (Q10); no activity data in telemetry
+      - Redact `accountReference` and `pageToken` from access logs; responses are `Cache-Control: no-store`
+    |
+
+    params: ||md
+      ### Request parameters (filter and sort)
+      | Control | Parameter | Sample value | Contract | Mock today |
+      |---|---|---|---|---|
+      | [4] | accountReference | acct-100000001-1 | no (PROPOSED) | ignored, all rows returned |
+      | [5] | fromDate | 2026-10-28 | yes | yes; default 30 days ago |
+      | [6] | toDate | 2026-11-01 | yes | yes; default today; needs fromDate |
+      | [11] to [15] | sortBy | see the sort keys below | timestamp only | timestamp only |
+      | [11] to [15] | sortDirection | ASC or DESC | yes | yes; default DESC |
+      | none | pageToken | opaque string | yes | bound to from, to and direction |
+
+      ### Sort keys (columns come from story 06)
+      | Marker | Column | sortBy | Response path | Status |
+      |---|---|---|---|---|
+      | [11] | Time | timestamp | items[].timestamp | contract and mock |
+      | [12] | Event | event | items[].event | PROPOSED |
+      | [13] | Login used | maskedLogin | items[].maskedLogin | PROPOSED |
+      | [14] | Channel / client | channel | items[].channel | PROPOSED |
+      | [15] | Outcome (PROPOSED column) | outcome | items[].outcome | PROPOSED |
+
+      - Not recorded (null) values sort last in both directions (**PROPOSED**, Q5)
+      - Ties keep Time newest first (**PROPOSED**, Q5)
+      - The mock refuses other keys with 400 `INVALID_SORT`: "Sorting by this column is not supported."
+    ||
+  }
+
+  col_b: "" {
+    grid-columns: 1
+    grid-gap: 24
+    style: {fill: transparent; stroke-width: 0}
+
+    open: |md
+      ### Open questions (contract and business)
+      - **Q1** The contract has no linked-login filter; `accountReference` is **PROPOSED** (a `loginId` would put PII in the query)
+      - **Q2** Login options need the profile call (`linkedAccounts[]`); the activity response has masked logins only
+      - What happens when that call fails (login filter disabled?) is not specified
+      - **Q3** Option label: full `loginId` as the profile shows it, or masked as the table shows it? Matching is by eye
+      - **Q4** The sort allowlist is `timestamp` only (OQ-007); the story needs every displayed column
+      - Sorting only the loaded rows would be wrong once results are paged, so the Backend must sort
+      - **Q5** Position of Not recorded values and the tie-breaker are not specified; last and newest first are **PROPOSED**
+      - **Q6** A row with no recorded login cannot match a chosen login; excluded (**PROPOSED**)
+      - **Q7** After a rejected filter (S4, S5): keep the last result (**PROPOSED**) or clear it?
+      - **Q8** Date bounds (maximum span, retention, future dates) are open (OQ-007)
+      - BRULE-017 (60 days) is for reports only; BRULE-016 has no maximum span
+      - **Q9** From and To messages are mock text; the story gives the intent, not the wording
+      - **Q10** Filters and sort are kept out of the address bar (**PROPOSED**); Back and reload restart at the default
+      - **Q11** Clear filters and the sort click cycle are not in the story (**PROPOSED**)
+      - **Q12** The contract documents 400, 401, 403, 404, 503 and `default` here; 429 `RATE_LIMITED` is not documented
+      - **Q13** Mock and contract names differ (story 06 Q11); the Outcome column follows story 06 Q3
+    |
+
+    needs: |md
+      ### Mock entries needed for **PROPOSED** values
+      - `mock-api/routes/customers.mjs` ignores `accountReference` today, so AC 1 would show every row
+      - Accept an `accountReference` of this customer; a foreign value gives 400 `VALIDATION_ERROR` (field `accountReference`)
+      - `mock-api/data/customers.json`: tag each activity row with an internal `accountReference` (not returned)
+      - For `100000001`: `acct-100000001-1` on the `c` login rows, `acct-100000001-2` on the `s` login rows
+      - Accept `sortBy` = `event`, `maskedLogin`, `channel`, `outcome`; nulls last; ties Time newest first
+      - Add `accountReference` and `sortBy` to the page-token query key (today from, to and direction)
+      - Customer `100000013`: profile 200, activity 503 `DEPENDENCY_UNAVAILABLE` (same entry as story 06 S6)
+    |
+
+    mock: ||md
+      ### Mock data matrix (caller, query -> outcome)
+      - Select a scenario with header `x-mock-scenario` or env `MOCK_SCENARIO`; default `customer-care-officer`
+      - Dates are relative ("days ago"); samples are for a run on 2026-11-02 and customer `100000001`
+
+      | Scenario | Query | Outcome |
+      |---|---|---|
+      | customer-care-officer | none | 200 COMPLETE; 12 rows (S1) |
+      | customer-care-officer | accountReference=acct-100000001-1 (PROPOSED) | 200; 7 rows, masked login starts with c (S2) |
+      | team-leader | accountReference=acct-100000001-2 (PROPOSED) | 200; 4 rows, masked login starts with s (S2) |
+      | customer-care-officer | fromDate=2026-10-28, toDate=2026-11-01 | 200; 4 rows (S3) |
+      | customer-care-officer | toDate=2026-10-28 | 400 FROM_DATE_REQUIRED on fromDate (S4, S12) |
+      | customer-care-officer | fromDate=2026-11-01, toDate=2026-10-28 | 400 INVALID_DATE_RANGE on toDate (S5) |
+      | customer-care-officer | sortBy=event, sortDirection=ASC (PROPOSED) | 200; 12 rows by Event (S6); mock today 400 INVALID_SORT |
+      | customer-care-officer | sortBy=event, sortDirection=DESC (PROPOSED) | 200; 12 rows by Event, reversed (S7) |
+      | customer-care-officer | sortBy=channel, sortDirection=ASC (PROPOSED) | 200; APP, WEB, then not recorded (S8) |
+      | customer-care-officer | sortBy=timestamp, sortDirection=ASC | 200; oldest first (works today) |
+      | customer-care-officer | login 1, 2026-10-21 to 2026-11-01, sortBy=event ASC (PROPOSED) | 200; 3 rows (S9) |
+      | customer-care-officer | accountReference=acct-100000001-2, 2026-10-05 to 2026-10-20 (PROPOSED) | 200 COMPLETE; items [] (S10) |
+      | team-leader | customer 100000013 (PROPOSED), any query | 503 DEPENDENCY_UNAVAILABLE (S13) |
+      | unknown-role, onbehalf-user, no-role | any | 403 ROLE_NOT_AUTHORIZED (S14) |
+      | unauthorized | any | 401 NOT_AUTHENTICATED (S15) |
+      | any caller | customer 999999999 or abc | 404 RESOURCE_NOT_FOUND (S16) |
+    ||
+  }
+}
+
+# --------------------------------------------------------------------------
+# Screen states
+# grid-rows is declared before grid-columns so cells fill row by row.
+# --------------------------------------------------------------------------
+
+states: Screen states {
+  grid-rows: 8
+  grid-columns: 2
+  grid-gap: 40
+  style: {fill: transparent; stroke-width: 0; font-size: 22; bold: true}
+
+  s1: "S1 Default view, no filter or sort chosen (baseline from story 06)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: (not set)" {class: input}
+        f_to: "[6] To date: (not set)" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (newest first)" {
+        class: panel
+        grid-rows: 4
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time - desc" {class: cell-sort}; h12: "[12] Event" {class: cell-head}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "02 Nov 2026 09:45:00" {class: cell}; r1e: "SESSION_REFRESH" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "02 Nov 2026 09:45:00" {class: cell}; r2e: "OTP_LOGIN" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+        r3t: "01 Nov 2026 21:11:02" {class: cell}; r3e: "PASSWORD_LOGIN" {class: cell}; r3l: "s*****@example.test" {class: cell}; r3c: "APP" {class: cell}; r3o: "SUCCESS" {class: cell}
+      }
+      more: "... 9 more rows (12 in the last 30 days)" {class: ghost}
+    }
+    note: |md
+      - Scenario `customer-care-officer`, customer `100000001`; nothing chosen yet
+      - `GET /customers/100000001/activity` with no query: last 30 days, `timestamp` DESC, 20 per page
+      - Same 12 rows as story 06 S1; this is the unfiltered baseline
+      - [4] shows "All linked logins" and sends nothing; its options come from the profile (Q2)
+      - [4] options here: `customer.login@example.test`, `second.login@example.test` (profile `loginId`)
+      - [5] and [6] are empty, so the default period applies; the period is not returned (story 06 Q4)
+      - [11] is the active sort: "Time - desc", `aria-sort="descending"`
+      - [8] has nothing to clear, so it is disabled (**PROPOSED**)
+    | {class: note}
+  }
+
+  s2: "S2 Filter by one linked login (AC 1 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: customer.login@example.test  v" {class: input}
+        f_from: "[5] From date: (not set)" {class: input}
+        f_to: "[6] To date: (not set)" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (newest first)" {
+        class: panel
+        grid-rows: 5
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time - desc" {class: cell-sort}; h12: "[12] Event" {class: cell-head}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "02 Nov 2026 09:45:00" {class: cell}; r1e: "SESSION_REFRESH" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "02 Nov 2026 09:45:00" {class: cell}; r2e: "OTP_LOGIN" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+        r3t: "30 Oct 2026 08:05:00" {class: cell}; r3e: "OTP_LOGIN" {class: cell}; r3l: "c*****@example.test" {class: cell}; r3c: "WEB" {class: cell}; r3o: "FAILURE" {class: cell}
+        r4t: "28 Oct 2026 13:20:15" {class: cell}; r4e: "PASSWORD_RESET" {class: cell}; r4l: "c*****@example.test" {class: cell}; r4c: "WEB" {class: cell}; r4o: "SUCCESS" {class: cell}
+      }
+      more: "... 3 more rows (7 for this login in the last 30 days)" {class: ghost}
+    }
+    note: |md
+      - Choose `customer.login@example.test` in [4], then [7]; dates are not set
+      - **PROPOSED** `GET /customers/100000001/activity?accountReference=acct-100000001-1`
+      - Mock today ignores `accountReference` and returns all 12 rows (see mock entries needed)
+      - Expected: 7 rows in the last 30 days, all `maskedLogin` = `c*****@example.test`
+      - The other login `second.login@example.test` (`acct-100000001-2`) gives 4 rows, masked `s*****@example.test`
+      - The row with a null `maskedLogin` (20 days ago) matches no login and is left out (Q6)
+      - Sort stays Time newest first; only one login can be chosen (BR-023)
+      - `accountReference` is sent to the Backend only; never shown, never in the address bar
+    | {class: note}
+  }
+
+  s3: "S3 Filter by a From and To date (AC 2 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: 28 Oct 2026" {class: input}
+        f_to: "[6] To date: 01 Nov 2026" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (newest first)" {
+        class: panel
+        grid-rows: 5
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time - desc" {class: cell-sort}; h12: "[12] Event" {class: cell-head}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "01 Nov 2026 21:11:02" {class: cell}; r1e: "PASSWORD_LOGIN" {class: cell}; r1l: "s*****@example.test" {class: cell}; r1c: "APP" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "01 Nov 2026 21:10:30" {class: cell}; r2e: "PASSWORD_LOGIN" {class: cell}; r2l: "s*****@example.test" {class: cell}; r2c: "APP" {class: cell}; r2o: "FAILURE" {class: cell}
+        r3t: "30 Oct 2026 08:05:00" {class: cell}; r3e: "OTP_LOGIN" {class: cell}; r3l: "c*****@example.test" {class: cell}; r3c: "WEB" {class: cell}; r3o: "FAILURE" {class: cell}
+        r4t: "28 Oct 2026 13:20:15" {class: cell}; r4e: "PASSWORD_RESET" {class: cell}; r4l: "c*****@example.test" {class: cell}; r4c: "WEB" {class: cell}; r4o: "SUCCESS" {class: cell}
+      }
+    }
+    note: |md
+      - Set [5] = 28 Oct 2026 and [6] = 01 Nov 2026, then [7]
+      - `GET /customers/100000001/activity?fromDate=2026-10-28&toDate=2026-11-01`
+      - Both dates are inclusive Singapore calendar dates: 01 Nov 21:11:02 is in, the 02 Nov rows are out
+      - 200 `data.completeness` = `"COMPLETE"`; 4 rows, newest first
+      - From only is allowed: the mock takes To = today (Singapore)
+      - From 15 Sep 2026 alone would also return the row from 18 Sep (45 days ago), outside the default period
+      - No maximum span is given for this filter (Q8)
+      - Samples are for a run on 2026-11-02; the mock dates are relative
+    | {class: note}
+  }
+
+  s4: "S4 To date without a From date, rejected on screen (AC 3 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-rows: 2
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: (not set)" {class: input-error}
+        f_to: "[6] To date: 28 Oct 2026" {class: input}
+        e_a: "" {class: spacer}
+        e_from: "[9] A From date is required\nwhen a To date is given." {class: error}
+        e_c: "" {class: spacer}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (last applied result, newest first)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time - desc" {class: cell-sort}; h12: "[12] Event" {class: cell-head}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "02 Nov 2026 09:45:00" {class: cell}; r1e: "SESSION_REFRESH" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "02 Nov 2026 09:45:00" {class: cell}; r2e: "OTP_LOGIN" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+      }
+      more: "... 10 more rows" {class: ghost}
+    }
+    note: |md
+      - Only [6] = 28 Oct 2026 is set, then [7]
+      - Rejected on screen before any request: no `GET` is sent (AC 3)
+      - [9] under [5]: "A From date is required when a To date is given." (mock `FROM_DATE_REQUIRED`; wording not approved, Q9)
+      - [5] gets `aria-invalid="true"`; [9] is tied by `aria-describedby`; focus moves to [5]
+      - The table keeps the last applied result; the rejected dates are not applied (Q7)
+      - The Backend enforces the same rule (BRULE-016), see S12
+      - Choosing a From date and applying again clears [9]
+    | {class: note}
+  }
+
+  s5: "S5 To date earlier than the From date, rejected on screen (AC 4 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-rows: 2
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: 01 Nov 2026" {class: input}
+        f_to: "[6] To date: 28 Oct 2026" {class: input-error}
+        e_a: "" {class: spacer}
+        e_b: "" {class: spacer}
+        e_to: "[9] The To date cannot be\nearlier than the From date." {class: error}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (last applied result, newest first)" {
+        class: panel
+        grid-rows: 3
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time - desc" {class: cell-sort}; h12: "[12] Event" {class: cell-head}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "02 Nov 2026 09:45:00" {class: cell}; r1e: "SESSION_REFRESH" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "02 Nov 2026 09:45:00" {class: cell}; r2e: "OTP_LOGIN" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+      }
+      more: "... 10 more rows" {class: ghost}
+    }
+    note: |md
+      - [5] = 01 Nov 2026 and [6] = 28 Oct 2026, then [7]
+      - Rejected on screen before any request: no `GET` is sent (AC 4)
+      - [9] under [6]: "The To date cannot be earlier than the From date." (mock `INVALID_DATE_RANGE`; Q9)
+      - Same dates in both fields are valid (one day); only an earlier To date is rejected
+      - [6] gets `aria-invalid="true"`; [9] is tied by `aria-describedby`; focus moves to [6]
+      - The table keeps the last applied result (Q7)
+      - The Backend enforces the same rule (BRULE-016), see S12
+    | {class: note}
+  }
+
+  s6: "S6 Sort by a column, ascending (AC 5 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: (not set)" {class: input}
+        f_to: "[6] To date: (not set)" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (sorted by Event, ascending)" {
+        class: panel
+        grid-rows: 5
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time" {class: cell-head}; h12: "[12] Event - asc" {class: cell-sort}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "18 Oct 2026 11:30:45" {class: cell}; r1e: "EMAIL_VERIFICATION" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "FAILURE" {class: cell}
+        r2t: "02 Nov 2026 09:45:00" {class: cell}; r2e: "OTP_LOGIN" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+        r3t: "30 Oct 2026 08:05:00" {class: cell}; r3e: "OTP_LOGIN" {class: cell}; r3l: "c*****@example.test" {class: cell}; r3c: "WEB" {class: cell}; r3o: "FAILURE" {class: cell}
+        r4t: "25 Oct 2026 17:40:00" {class: cell}; r4e: "OTP_LOGIN" {class: cell}; r4l: "s*****@example.test" {class: cell}; r4c: "APP" {class: cell}; r4o: "SUCCESS" {class: cell}
+      }
+      more: "... 8 more rows (12 in the last 30 days)" {class: ghost}
+    }
+    note: |md
+      - Click [12] Event once on the default view (S1)
+      - **PROPOSED** `GET /customers/100000001/activity?sortBy=event&sortDirection=ASC`
+      - The contract allows `sortBy` = `timestamp` only; the mock answers 400 `INVALID_SORT` today (Q4, S12)
+      - First click on an inactive column sorts ascending: "Event - asc", `aria-sort="ascending"`
+      - Same 12 rows, reordered: `EMAIL_VERIFICATION` first, then `OTP_LOGIN`
+      - Equal events keep Time newest first (**PROPOSED**, Q5)
+      - The Backend sorts, so rows beyond the first page are ordered too; paging restarts at page 1
+      - Time works today: `sortBy=timestamp&sortDirection=ASC` returns the oldest first
+    | {class: note}
+  }
+
+  s7: "S7 Sort by the same column, descending (AC 5 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: (not set)" {class: input}
+        f_to: "[6] To date: (not set)" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (sorted by Event, descending)" {
+        class: panel
+        grid-rows: 5
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time" {class: cell-head}; h12: "[12] Event - desc" {class: cell-sort}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "02 Nov 2026 09:45:00" {class: cell}; r1e: "SESSION_REFRESH" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "28 Oct 2026 13:20:15" {class: cell}; r2e: "PASSWORD_RESET" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+        r3t: "01 Nov 2026 21:11:02" {class: cell}; r3e: "PASSWORD_LOGIN" {class: cell}; r3l: "s*****@example.test" {class: cell}; r3c: "APP" {class: cell}; r3o: "SUCCESS" {class: cell}
+        r4t: "01 Nov 2026 21:10:30" {class: cell}; r4e: "PASSWORD_LOGIN" {class: cell}; r4l: "s*****@example.test" {class: cell}; r4c: "APP" {class: cell}; r4o: "FAILURE" {class: cell}
+      }
+      more: "... 8 more rows (12 in the last 30 days)" {class: ghost}
+    }
+    note: |md
+      - Click [12] Event again after S6: the same column toggles to descending
+      - **PROPOSED** `GET /customers/100000001/activity?sortBy=event&sortDirection=DESC`
+      - "Event - desc", `aria-sort="descending"`; the rows are the S6 order reversed by Event
+      - Equal events still keep Time newest first (**PROPOSED**, Q5)
+      - Only one column is sorted at a time; clicking [13] next starts it ascending (**PROPOSED**, Q11)
+      - Verify every column, not only Time: the legacy portal sorting did not work (story 07 notes)
+      - Never sent: sort keys outside the allowlist; the Frontend offers only [11] to [15]
+    | {class: note}
+  }
+
+  s8: "S8 Sort a column that has Not recorded values (AC 5 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: (not set)" {class: input}
+        f_to: "[6] To date: (not set)" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (sorted by Channel, ascending)" {
+        class: panel
+        grid-rows: 6
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time" {class: cell-head}; h12: "[12] Event" {class: cell-head}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel - asc" {class: cell-sort}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "01 Nov 2026 21:11:02" {class: cell}; r1e: "PASSWORD_LOGIN" {class: cell}; r1l: "s*****@example.test" {class: cell}; r1c: "APP" {class: cell}; r1o: "SUCCESS" {class: cell}
+        r2t: "01 Nov 2026 21:10:30" {class: cell}; r2e: "PASSWORD_LOGIN" {class: cell}; r2l: "s*****@example.test" {class: cell}; r2c: "APP" {class: cell}; r2o: "FAILURE" {class: cell}
+        g1: "..." {class: cell-missing}; g2: "..." {class: cell-missing}; g3: "..." {class: cell-missing}; g4: "..." {class: cell-missing}; g5: "..." {class: cell-missing}
+        r4t: "08 Oct 2026 07:55:10" {class: cell}; r4e: "PASSWORD_LOGIN" {class: cell}; r4l: "c*****@example.test" {class: cell}; r4c: "WEB" {class: cell}; r4o: "SUCCESS" {class: cell}
+        r5t: "13 Oct 2026 19:15:00" {class: cell}; r5e: "OTP_LOGIN" {class: cell}; r5l: "Not recorded" {class: cell-missing}; r5c: "Not recorded" {class: cell-missing}; r5o: "Not recorded" {class: cell-missing}
+      }
+    }
+    note: |md
+      - Click [14] Channel once: **PROPOSED** `sortBy=channel&sortDirection=ASC`
+      - Order: 4 `APP` rows, then 7 `WEB` rows, then the row whose `channel` is `null`
+      - Not recorded values sort last in both directions (**PROPOSED**, Q5)
+      - The Not recorded row keeps its time and event, stays aligned and is never dropped (story 06 AC 2)
+      - The same rule applies to [13] and [15]: null `maskedLogin` and null `outcome` sort last
+      - Equal channels keep Time newest first (**PROPOSED**)
+      - The row shown last is the 13 Oct row (20 days ago) of customer `100000001`
+    | {class: note}
+  }
+
+  s9: "S9 Login, dates and sort together (AC 6 to story 07)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: customer.login@example.test  v" {class: input}
+        f_from: "[5] From date: 21 Oct 2026" {class: input}
+        f_to: "[6] To date: 01 Nov 2026" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      table: "[10] Activity (filtered, sorted by Event, ascending)" {
+        class: panel
+        grid-rows: 4
+        grid-columns: 5
+        grid-gap: 4
+        h11: "[11] Time" {class: cell-head}; h12: "[12] Event - asc" {class: cell-sort}; h13: "[13] Login used" {class: cell-head}; h14: "[14] Channel" {class: cell-head}; h15: "[15] Outcome" {class: cell-head}
+        r1t: "30 Oct 2026 08:05:00" {class: cell}; r1e: "OTP_LOGIN" {class: cell}; r1l: "c*****@example.test" {class: cell}; r1c: "WEB" {class: cell}; r1o: "FAILURE" {class: cell}
+        r2t: "21 Oct 2026 10:00:00" {class: cell}; r2e: "PASSWORD_LOGIN" {class: cell}; r2l: "c*****@example.test" {class: cell}; r2c: "WEB" {class: cell}; r2o: "SUCCESS" {class: cell}
+        r3t: "28 Oct 2026 13:20:15" {class: cell}; r3e: "PASSWORD_RESET" {class: cell}; r3l: "c*****@example.test" {class: cell}; r3c: "WEB" {class: cell}; r3o: "SUCCESS" {class: cell}
+      }
+    }
+    note: |md
+      - Login `customer.login@example.test`, From 21 Oct 2026, To 01 Nov 2026, then [12] for Event ascending
+      - **PROPOSED** `GET .../activity?accountReference=acct-100000001-1&fromDate=2026-10-21&toDate=2026-11-01&sortBy=event&sortDirection=ASC`
+      - The Backend filters first, then sorts and pages the filtered set (AC 6)
+      - 3 rows: 30 Oct `OTP_LOGIN`, 21 Oct `PASSWORD_LOGIN`, 28 Oct `PASSWORD_RESET`
+      - Without the filters the same sort returns 12 rows; a sort never brings filtered-out rows back
+      - Changing any control restarts at page 1 and drops the `pageToken`
+      - The mock rejects a token from another query with 400 `INVALID_PAGE_TOKEN`
+      - Samples are for a run on 2026-11-02
+    | {class: note}
+  }
+
+  s10: "S10 Filters match no activity (contract outcome, not in an AC)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: second.login@example.test  v" {class: input}
+        f_from: "[5] From date: 05 Oct 2026" {class: input}
+        f_to: "[6] To date: 20 Oct 2026" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      empty: "[16] No activity matches the selected filters." {class: info}
+    }
+    note: |md
+      - Login `second.login@example.test` and 05 Oct to 20 Oct 2026: that login has no rows between 13 and 28 days ago
+      - 200 `data.completeness` = `"COMPLETE"`, `data.items` = `[]`, `data.hasMore` = `false`
+      - A complete empty list is not an error; wording is **PROPOSED**
+      - [16] differs from story 06 [10]: it says the filters matched nothing, not that the customer has no history
+      - [8] Clear filters is the way back to the default view
+      - Never shown for a failed or PARTIAL read (S13, story 06 S7)
+      - Filter values stay visible so the officer can adjust them
+    | {class: note}
+  }
+
+  s11: "S11 Applying filters or sort (in flight)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      status: "[3] Updating activity..." {class: info}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: customer.login@example.test  v" {class: input-disabled}
+        f_from: "[5] From date: 21 Oct 2026" {class: input-disabled}
+        f_to: "[6] To date: 01 Nov 2026" {class: input-disabled}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Applying..." {class: button-busy}
+        clear: "[8] Clear filters" {class: input-disabled}
+      }
+      sk1: "" {class: skeleton; width: 420; height: 20}
+      sk2: "" {class: skeleton; width: 420; height: 20}
+      sk3: "" {class: skeleton; width: 420; height: 20}
+    }
+    note: |md
+      - Request in flight after [7] or a sort click; no body, the session identifies the caller
+      - [3] is `role="status"` with `aria-busy="true"`
+      - [4] to [8] are disabled so a second request cannot start (**PROPOSED**)
+      - Placeholders hold no activity data; the earlier rows are not shown under the new filter values
+      - A late answer to an earlier request is ignored (**PROPOSED**)
+      - [1] stays enabled so the officer can leave the wait
+    | {class: note}
+  }
+
+  s12: "S12 Backend rejects the request - 400 (BRULE-016 enforced by the Backend)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000001   -   times in Singapore time (SGT)" {class: text}
+      status: "[3] Correct the request and try again.   Reference: cr-xxxxxxxx" {class: error}
+      filters: "" {
+        grid-rows: 2
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: (not set)" {class: input-error}
+        f_to: "[6] To date: 28 Oct 2026" {class: input}
+        e_a: "" {class: spacer}
+        e_from: "[9] A From date is required\nwhen a To date is given." {class: error}
+        e_c: "" {class: spacer}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+    }
+    note: |md
+      - Only reached when the Frontend check is bypassed or out of date, for example `?toDate=2026-10-28`
+      - 400 `error.code` = `VALIDATION_ERROR`, `error.message` = "Correct the request and try again." (mock text)
+      - `error.violations[]`: `field` = `fromDate`, `code` = `FROM_DATE_REQUIRED`, `message` = "A From date is required when a To date is given."
+      - Other mock codes: `INVALID_DATE`, `INVALID_DATE_RANGE` (field `toDate`), `INVALID_SORT`, `INVALID_PAGE_SIZE`, `INVALID_PAGE_TOKEN`
+      - `INVALID_SORT` is what the mock returns today for `sortBy` other than `timestamp` (Q4)
+      - The Frontend maps `field` to [5] or [6]; any other field is shown in [3]; it keys on `code`, not the text
+      - No submitted value is echoed; `metadata.correlationReference` = `cr-xxxxxxxx`
+      - The contract example message differs ("Correct the highlighted search details and try again.")
+    | {class: note}
+  }
+
+  s13: "S13 Activity service unavailable - 503 (story 06 AC 5 with filters)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      head_row: "" {
+        grid-columns: 2
+        grid-gap: 12
+        style: {fill: transparent; stroke-width: 0}
+        h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+        back: "[1] Back to profile" {class: button-secondary}
+      }
+      ctx: "[2] OnePass ID 100000013" {class: text}
+      status: "[3] The service is temporarily unavailable.   Reference: cr-xxxxxxxx" {class: warn}
+      filters: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        f_login: "[4] Linked login: All linked logins  v" {class: input}
+        f_from: "[5] From date: 28 Oct 2026" {class: input}
+        f_to: "[6] To date: 01 Nov 2026" {class: input}
+      }
+      actions: "" {
+        grid-columns: 2
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        apply: "[7] Apply filter" {class: button}
+        clear: "[8] Clear filters" {class: button-secondary}
+      }
+      retry: "[17] Try again" {class: button}
+    }
+    note: |md
+      - **PROPOSED** customer `100000013`: profile 200, activity 503 (same entry as story 06 S6)
+      - 503 `error.code` = `DEPENDENCY_UNAVAILABLE`; `error.message` = "The service is temporarily unavailable." (mock text)
+      - `metadata.correlationReference` = `cr-xxxxxxxx` (contract example `cr-b14e8b05`)
+      - The entered filters and the sort stay, so the officer does not retype them
+      - [17] repeats the same `GET` with the same filters and sort; [1] goes to a profile that loads on its own
+      - No rows and no [16]: a failed read is never an empty history
+      - 429 `RATE_LIMITED` and 500 `INTERNAL_ERROR` are not documented for this operation (Q12); same handling is assumed
+    | {class: note}
+  }
+
+  s14: "S14 Not authorised - 403 (to story 09)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+      status: "[3] You are not authorized to perform this action.   Reference: cr-b14e8b03" {class: error}
+    }
+    note: |md
+      - Scenario `unknown-role` (Riley Example, `SUPERVISOR`); `onbehalf-user` and `no-role` give the same result
+      - 403 `error.code` = `ROLE_NOT_AUTHORIZED`; `error.message` = "You are not authorized to perform this action."
+      - `metadata.correlationReference` = `cr-b14e8b03` (contract example)
+      - Filter bar and table are not drawn; no customer data
+      - Hiding is not authorisation: the Backend checks the role on every request (story 09)
+    | {class: note}
+  }
+
+  s15: "S15 Session expired - 401 (to story 02)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      nav: "Goes to /login?status=expired  ->  Story 02: Your session has expired" {class: info}
+    }
+    note: |md
+      - Scenario `unauthorized`: 401 `error.code` = `NOT_AUTHENTICATED`
+      - `error.message` = "Your session has expired. Sign in again to continue."
+      - The Frontend ends the session and goes to `/login?status=expired`
+      - No rows and no filter values stay on screen; Back must not restore them (story 02)
+      - Applies to the first load and to any Apply or sort request
+    | {class: note}
+  }
+
+  s16: "S16 Customer not found - 404 (to story 05)" {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                                  [ Sign out ]" {class: bar}
+      h1: "Customer activity log" {class: text; style.font-size: 22; style.bold: true}
+      status: "[3] The requested resource was not found.   Reference: cr-xxxxxxxx" {class: error}
+      again: "[18] New search" {class: button-secondary}
+    }
+    note: |md
+      - 404 `error.code` = `RESOURCE_NOT_FOUND`; `error.message` = "The requested resource was not found."
+      - Same result for `999999999` and for non-numeric `abc`; customer existence is not disclosed
+      - `metadata.correlationReference` = `cr-xxxxxxxx`
+      - Filter bar and table are not drawn; [1] is not offered, [18] starts a new search
+      - Same screen as story 06 S10; reachable here when the customer disappears between requests
+      - Mock text, not approved copy
+    | {class: note}
+  }
+}
+
+legend -> states: {style.opacity: 0}

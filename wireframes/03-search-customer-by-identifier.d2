@@ -1,0 +1,324 @@
+# Wireframe - Story 03: Search customer by NRIC/FIN, OnePass ID or Contactable Email
+# Story:     docs/stories/cco-portal-frontend/03-search-customer-by-identifier.md
+# Contract:  docs/proposed-frontend-backend-api 1.yaml -> POST /customers/search (x-contract-status: proposed)
+# Mock data: mock-api/data/customers.json, mock-api/data/userProfile.json, mock-api/routes/customers.mjs
+# Preview:   d2 --watch docs/wireframes/03-search-customer-by-identifier.d2
+# Export:    d2 docs/wireframes/03-search-customer-by-identifier.d2 docs/wireframes/03-search-customer-by-identifier.svg
+# Low-fidelity layout only: not a visual design, not an antd component choice, and not approved copy.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 40
+  }
+}
+
+direction: down
+
+classes: {
+  card: {
+    style: {fill: "#f6f8fa"; stroke: "#8c959f"; border-radius: 8; font-size: 20; bold: true}
+  }
+  screen: {
+    style: {fill: "#ffffff"; stroke: "#24292f"; stroke-width: 2; border-radius: 4; font-size: 14}
+  }
+  bar: {
+    style: {fill: "#eaeef2"; stroke: "#afb8c1"; font-size: 13}
+  }
+  text: {
+    shape: text
+    style: {font-size: 14}
+  }
+  input: {
+    style: {fill: "#ffffff"; stroke: "#57606a"; border-radius: 2; font-size: 14; font-color: "#24292f"}
+  }
+  radio: {
+    style: {fill: "#ffffff"; stroke: "#afb8c1"; border-radius: 12; font-size: 13}
+  }
+  button: {
+    style: {fill: "#24292f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; bold: true}
+  }
+  button-busy: {
+    style: {fill: "#8c959f"; font-color: "#ffffff"; border-radius: 4; font-size: 14; stroke-dash: 3}
+  }
+  error: {
+    style: {fill: "#ffebe9"; stroke: "#cf222e"; font-color: "#82071e"; font-size: 13}
+  }
+  info: {
+    style: {fill: "#ddf4ff"; stroke: "#0969da"; font-color: "#0a3069"; font-size: 13}
+  }
+  warn: {
+    style: {fill: "#fff8c5"; stroke: "#9a6700"; font-color: "#4d2d00"; font-size: 13}
+  }
+  note: {
+    style: {fill: "#fffbdd"; stroke: "#d4a72c"; stroke-dash: 4; font-size: 13}
+  }
+}
+
+title: |md
+  # Story 03 - Search customer by identifier (wireframe)
+  Route `/customer-search` - `POST /customers/search` (proposed) - values from `mock-api/` unless marked **PROPOSED**
+| {near: top-center}
+
+# --------------------------------------------------------------------------
+# Shared field annotations and mock-data matrix
+# --------------------------------------------------------------------------
+
+legend: Field annotations and mock data {
+  class: card
+  grid-columns: 2
+  grid-gap: 24
+
+  fields: |md
+    ### Field annotations
+    **[A] Header** - existing `PortalHeader`: Singtel logo, "CCO Portal", *Sign out*.
+    Signed-in officer (mock `GET /session`): `displayName` = "Alex Example",
+    `role` = `CUSTOMER_CARE_OFFICER`, `startingPoint` = `CUSTOMER_SEARCH`.
+
+    **[1] Search by** (required, single choice) -> request `criterionType`
+    - NRIC/FIN -> `NRIC_FIN`
+    - OnePass ID -> `LOGIN_ID` (Backend applies BRULE-002)
+    - Contactable email -> `CONTACT_EMAIL`
+    - Contact mobile (`CONTACT_MOBILE`) is deferred: not shown in story 03.
+
+    **[2] Search value** (required, `minLength: 1`) -> request `value`.
+    Trimmed; normalisation is Backend-owned. Hint text changes with [1].
+    Never put the value in the URL, logs or telemetry (PDPA).
+
+    **[3] Search** button -> `POST /customers/search` with CSRF header.
+    Disabled + busy while the request is in flight.
+
+    **[4] Status region** (`role="alert"` for errors, `aria-live="polite"` for info)
+    -> `data.message` or `error.message` / `error.violations[].message`.
+    Show `metadata.correlationReference` as a support reference on failures.
+  |
+
+  mock: ||md
+    ### Mock search inputs -> expected outcome
+    | [1] Search by | `criterionType` | [2] value | Outcome / `customerReference` |
+    |---|---|---|---|
+    | NRIC/FIN | `NRIC_FIN` | `S1234567D` | `UNIQUE_MATCH` / `100000001` |
+    | NRIC/FIN | `NRIC_FIN` | `f0000003n` (lower case) | `UNIQUE_MATCH` / `100000003` |
+    | NRIC/FIN | `NRIC_FIN` | `S9999999Z` | `NO_UNIQUE_MATCH` / `null` |
+    | NRIC/FIN | `NRIC_FIN` | `12345` | 400 `INVALID_SEARCH_VALUE` |
+    | OnePass ID ("@" -> email) | `LOGIN_ID` | `customer.login@example.test` | `UNIQUE_MATCH` / `100000001` |
+    | OnePass ID (digits -> mobile) | `LOGIN_ID` | `91234567` **PROPOSED** | `UNIQUE_MATCH` / `100000009` **PROPOSED** |
+    | OnePass ID (no "@" -> Singnet) | `LOGIN_ID` | `jtan88` **PROPOSED** | `UNIQUE_MATCH` / `100000010` **PROPOSED** |
+    | Contactable email | `CONTACT_EMAIL` | `only.user@example.test` | `UNIQUE_MATCH` / `100000002` |
+    | Contactable email | `CONTACT_EMAIL` | `nobody@example.test` | `NO_UNIQUE_MATCH` / `null` |
+    | any | any | empty / spaces | Blocked in UI; no request |
+
+    **PROPOSED** rows need new entries in `mock-api/data/customers.json`
+    (a digit-only and a Singnet-style `loginId`) before they can be exercised.
+    Duplicate-match behaviour (story notes) is unresolved; the mock returns
+    `NO_UNIQUE_MATCH` and never a list.
+  ||
+}
+
+# --------------------------------------------------------------------------
+# Screen states
+# --------------------------------------------------------------------------
+
+states: Screen states {
+  grid-rows: 4
+  grid-columns: 2
+  grid-gap: 40
+  style: {fill: transparent; stroke-width: 0; font-size: 22; bold: true}
+
+  s1: S1 Default (idle) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      by: "[1] Search by (required)" {class: text}
+      choices: "" {
+        grid-columns: 3
+        grid-gap: 8
+        style: {fill: transparent; stroke-width: 0}
+        nric: "(o) NRIC/FIN" {class: radio}
+        onepass: "( ) OnePass ID" {class: radio}
+        email: "( ) Contactable email" {class: radio}
+      }
+      field_label: "[2] NRIC/FIN (required)" {class: text}
+      value: "e.g. S1234567D" {class: input; style.font-color: "#8c959f"}
+      hint: "Enter the full NRIC/FIN. Partial or wildcard search is not supported." {class: text; style.font-size: 12; style.italic: true}
+      search: "[3] Search" {class: button}
+      status: "[4] (status region - empty)" {class: text; style.font-color: "#8c959f"}
+    }
+    note: |md
+      - Default **NRIC/FIN** is an assumption (confirm with business).
+      - OnePass ID hint: "Mobile number, Singnet ID or email login".
+      - Contactable email hint: "e.g. only.user@example.test".
+      - Changing [1] keeps focus on the group and clears [2] and [4].
+    | {class: note}
+  }
+
+  s2: S2 Empty value - client-side (AC 2) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  ( ) NRIC/FIN    (o) OnePass ID    ( ) Contactable email" {class: text}
+      field_label: "[2] OnePass ID (required)" {class: text}
+      value: " " {class: input; style.stroke: "#cf222e"; style.stroke-width: 2}
+      field_error: "Enter a value to search for." {class: text; style.font-color: "#cf222e"; style.font-size: 12}
+      search: "[3] Search" {class: button}
+    }
+    note: |md
+      - Value is empty or whitespace -> **no request is sent**.
+      - Message reuses the mock `REQUIRED` violation text.
+      - Field gets `aria-invalid="true"` + `aria-describedby`; focus moves to [2].
+    | {class: note}
+  }
+
+  s3: S3 Searching (in flight) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  ( ) NRIC/FIN    ( ) OnePass ID    (o) Contactable email" {class: text}
+      field_label: "[2] Contactable email (required)" {class: text}
+      value: "only.user@example.test" {class: input}
+      search: "[3] Searching..." {class: button-busy}
+    }
+    note: |md
+      - Body: `{ "criterionType": "CONTACT_EMAIL", "value": "only.user@example.test" }`
+      - Header `X-CSRF-TOKEN` (from `GET /session/csrf`).
+      - [1]-[3] disabled, `aria-busy="true"`; double submit is prevented.
+    | {class: note}
+  }
+
+  s4: S4 Unique match -> profile (AC 1, 6) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      nav: "Navigates to /customers/100000002  ->  Story 05 View customer profile" {class: info}
+    }
+    note: |md
+      - 200 `data.outcome` = `UNIQUE_MATCH`
+      - `data.customerReference` = `"100000002"`
+      - `data.message` = "A customer match was found."
+      - Only the reference is used.
+      - Search returns **no customer details**.
+      - The search value is never put in the URL or query string.
+    | {class: note}
+  }
+
+  s5: S5 No unique match (-> story 04) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  (o) NRIC/FIN    ( ) OnePass ID    ( ) Contactable email" {class: text}
+      value: "[2] S9999999Z" {class: input}
+      search: "[3] Search" {class: button}
+      status: "[4] No unique customer match was found. Check the details or try another identifier." {class: info}
+    }
+    note: |md
+      - 200 `data.outcome` = `NO_UNIQUE_MATCH`, `customerReference` = `null`.
+      - Same wording for zero and multiple matches (e.g. shared mobile `+6580000005`).
+      - No customer list is disclosed. Values stay editable.
+      - Detailed guidance belongs to story 04.
+    | {class: note}
+  }
+
+  s6: S6 Invalid value (400) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      choices: "[1]  (o) NRIC/FIN    ( ) OnePass ID    ( ) Contactable email" {class: text}
+      value: "[2] 12345" {class: input; style.stroke: "#cf222e"; style.stroke-width: 2}
+      field_error: "Enter a valid value for the selected identifier." {class: text; style.font-color: "#cf222e"; style.font-size: 12}
+      search: "[3] Search" {class: button}
+      status: "[4] Correct the highlighted search details and try again." {class: error}
+    }
+    note: |md
+      - 400 `error.code` = `VALIDATION_ERROR`
+      - `error.violations[0]` = `{ field: "value", code: "INVALID_SEARCH_VALUE" }`
+      - Map `field: "value"` to [2]. Reference `cr-b14e8b01`.
+    | {class: note}
+  }
+
+  s7: S7 Not authorised (403, AC 7 -> story 09) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Riley Example   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      status: "[4] You are not authorized to perform this action.   Reference: cr-b14e8b03" {class: error}
+    }
+    note: |md
+      - Mock user `unknown-role` (`role` = `SUPERVISOR`).
+      - 403 `error.code` = `ROLE_NOT_AUTHORIZED`; the Backend refuses every search.
+      - Hiding the form is not authorisation. Full behaviour in story 09.
+    | {class: note}
+  }
+
+  s8: S8 Service problems (401 / 429 / 503) {
+    class: card
+    grid-columns: 1
+    grid-gap: 16
+
+    screen: "" {
+      class: screen
+      grid-columns: 1
+      grid-gap: 12
+      header: "[A] Singtel | CCO Portal                          Alex Example (CCO)   [ Sign out ]" {class: bar}
+      h1: "Customer search" {class: text; style.font-size: 22; style.bold: true}
+      value: "[2] S1234567D" {class: input}
+      search: "[3] Search" {class: button}
+      status: "[4] Search is temporarily unavailable. Try again later.   Reference: cr-xxxxxxxx" {class: warn}
+    }
+    note: |md
+      - **401** `NOT_AUTHENTICATED` -> session expired, go to sign-in (story 02).
+      - **429** rate limited / **503** dependency unavailable -> keep inputs.
+      - Show a retryable message + `correlationReference`.
+      - 429/503 wording is **PROPOSED** (not in the contract examples).
+    | {class: note}
+  }
+}
+
+legend -> states: {style.opacity: 0}
