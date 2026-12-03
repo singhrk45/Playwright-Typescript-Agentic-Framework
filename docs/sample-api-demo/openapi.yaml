@@ -1,0 +1,281 @@
+openapi: 3.1.0
+info:
+  title: Dummy Digital Membership Enrollment API
+  version: 1.0.0
+  summary: Fictional contract for Playwright API automation practice
+  description: |
+    Training-only OpenAPI contract. This API is fictional and is not deployed.
+    The server URL is a reserved example domain and must not be treated as a
+    real test target.
+servers:
+  - url: https://api.example.test
+    description: Reserved placeholder; no service is hosted here.
+tags:
+  - name: Members
+    description: Fictional member enrollment
+paths:
+  /demo/v1/members:
+    post:
+      operationId: createMember
+      tags:
+        - Members
+      summary: Enroll a member
+      description: |
+        Creates one member. Email uniqueness is case-insensitive. On success,
+        fullName and email are returned exactly as submitted. No trimming or
+        response normalization is performed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMemberRequest'
+            examples:
+              nominal:
+                summary: Minimal valid enrollment
+                value:
+                  fullName: Jamie Example
+                  email: jamie.example@example.test
+              withOptionalFields:
+                summary: Enrollment with optional values
+                value:
+                  fullName: Jamie Example
+                  email: jamie.example@example.test
+                  phone: '+6591234567'
+                  marketingOptIn: true
+      responses:
+        '201':
+          description: Member created.
+          headers:
+            Location:
+              description: Relative URI of the created member resource.
+              schema:
+                type: string
+                example: /demo/v1/members/80f7a58d-2a7b-4c75-9b14-4956485cc1d2
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateMemberResponse'
+              example:
+                memberId: 80f7a58d-2a7b-4c75-9b14-4956485cc1d2
+                fullName: Jamie Example
+                email: jamie.example@example.test
+                marketingOptIn: false
+                createdAt: '2026-01-15T10:30:00Z'
+        '400':
+          description: Request validation failed or an unknown property was supplied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                missingEmail:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Request validation failed.
+                    fields:
+                      - field: email
+                        code: REQUIRED
+                malformedEmail:
+                  value:
+                    code: INVALID_REQUEST
+                    message: Request validation failed.
+                    fields:
+                      - field: email
+                        code: INVALID_FORMAT
+        '401':
+          description: Bearer token is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingToken:
+                  value:
+                    code: AUTH_REQUIRED
+                    message: Authentication is required.
+                invalidToken:
+                  value:
+                    code: INVALID_TOKEN
+                    message: The bearer token is invalid.
+        '409':
+          description: A member already exists for this email address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EMAIL_ALREADY_REGISTERED
+                message: A member is already registered with this email address.
+        '415':
+          description: Request Content-Type is not application/json.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UNSUPPORTED_MEDIA_TYPE
+                message: Content-Type must be application/json.
+        '500':
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_ERROR
+                message: The request could not be completed.
+      x-acceptance-criteria:
+        - AC-01
+        - AC-02
+        - AC-03
+        - AC-04
+        - AC-05
+        - AC-06
+        - AC-07
+        - AC-08
+        - AC-09
+        - AC-10
+        - AC-11
+        - AC-12
+        - AC-13
+        - AC-14
+        - AC-15
+        - AC-16
+      x-sample-test-cases:
+        - DEMO-API-001
+        - DEMO-API-002
+        - DEMO-API-003
+        - DEMO-API-004
+        - DEMO-API-005
+        - DEMO-API-006
+        - DEMO-API-007
+        - DEMO-API-008
+        - DEMO-API-009
+        - DEMO-API-010
+        - DEMO-API-011
+        - DEMO-API-012
+        - DEMO-API-013
+        - DEMO-API-014
+        - DEMO-API-015
+        - DEMO-API-016
+        - DEMO-API-017
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateMemberRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - fullName
+        - email
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: '.*\S.*'
+          description: Must contain at least one non-whitespace character.
+          example: Jamie Example
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: |
+            Unique case-insensitively. Returned without normalization. Validate
+            maximum length before email format; values longer than 254 characters
+            return TOO_LONG.
+          example: jamie.example@example.test
+        phone:
+          type: string
+          pattern: '^\+[1-9][0-9]{1,14}$'
+          description: Optional E.164 number; returned unchanged when supplied.
+          example: '+6591234567'
+        marketingOptIn:
+          type: boolean
+          default: false
+          description: Defaults to false when omitted.
+    CreateMemberResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - memberId
+        - fullName
+        - email
+        - marketingOptIn
+        - createdAt
+      properties:
+        memberId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+          description: Exactly the value submitted in the request.
+        email:
+          type: string
+          format: email
+          description: Exactly the value submitted in the request.
+        phone:
+          type: string
+          pattern: '^\+[1-9][0-9]{1,14}$'
+          description: Present only when supplied in the request.
+        marketingOptIn:
+          type: boolean
+          description: Submitted value or false if omitted.
+        createdAt:
+          type: string
+          format: date-time
+          description: Server-generated UTC creation time.
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ValidationError:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - fields
+      properties:
+        code:
+          type: string
+          const: INVALID_REQUEST
+        message:
+          type: string
+        fields:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      additionalProperties: false
+      required:
+        - field
+        - code
+      properties:
+        field:
+          type: string
+          description: Request property path, or property name for an unknown property.
+        code:
+          type: string
+          enum:
+            - REQUIRED
+            - INVALID_VALUE
+            - TOO_LONG
+            - INVALID_FORMAT
+            - UNKNOWN_FIELD

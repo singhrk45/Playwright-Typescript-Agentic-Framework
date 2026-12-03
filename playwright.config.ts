@@ -22,6 +22,8 @@ loadEnv({
   path: path.resolve(__dirname, '.env'),
 });
 
+process.env.DEMO_API_BASE_URL = 'http://127.0.0.1:4180';
+
 // -----------------------------------------------------------------------------
 // Playwright Configuration
 // -----------------------------------------------------------------------------
@@ -29,6 +31,14 @@ const authFile = path.resolve(__dirname, 'src/config/.auth/user.json');
 
 export default defineConfig({
   testDir: './tests',
+
+  webServer: {
+    command: 'node ./scripts/demo-api-mock.mjs',
+    url: 'http://127.0.0.1:4180',
+    reuseExistingServer: true,
+  },
+
+  globalSetup: './src/config/clear-allure-results.ts',
 
   outputDir: './test-results',
 
@@ -50,12 +60,14 @@ export default defineConfig({
     },
   },
 
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['allure-playwright', { resultsDir: 'allure-results' }],
-    ['junit', { outputFile: 'test-results/junit-report.xml' }],
-  ],
+  reporter: process.argv.includes('--list')
+    ? [['list']]
+    : [
+        ['list'],
+        ['html', { outputFolder: 'playwright-report', open: 'never' }],
+        ['allure-playwright', { resultsDir: path.resolve(__dirname, 'allure-results') }],
+        ['junit', { outputFile: 'test-results/junit-report.xml' }],
+      ],
 
   use: {
     baseURL: process.env.UI_BASE_URL,

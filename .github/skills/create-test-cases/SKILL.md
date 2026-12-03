@@ -1,30 +1,43 @@
 ---
 name: create-test-cases
-description: 'Generate precise, acceptance-criteria-traceable test cases from a Jira ticket (key or link, read with the credentials in atlassian.env), a Confluence page (BRD or acceptance criteria), the project-level BRD file, and/or UI wireframes from the project-level wireframes folder, and save them as an Excel workbook at test cases/<REF-KEY>.xlsx in the project root. Use when asked to create, write, or generate test cases or a test matrix for a Jira issue key (for example ABC-123) or ticket link, a Confluence page URL, page ID, or SPACE:Title, the project BRD file, or wireframes, or to turn acceptance criteria, a BRD, wireframes, or requirements into traceable test cases with AC coverage.'
+description: 'Generate precise, acceptance-criteria-traceable test cases from a Jira ticket (key or link, read with the credentials in atlassian.env), a Confluence page (BRD or acceptance criteria), the project-level BRD file, and/or UI wireframes from the project-level wireframes folder, and save them as an Excel workbook at test cases/<REF-KEY>.xlsx in the project root. Also convert an existing test-case document or attached cases to the workbook format. Use when asked to create test cases, a test matrix, or an Excel sheet of existing cases for a Jira issue key or link, a Confluence page URL, page ID, or SPACE:Title, the project BRD file, wireframes, or supplied test-case content.'
 argument-hint: '[jiraKey=ABC-123 or <Jira ticket link>] [confluencePage=<page URL, page ID, or SPACE:Title>] [brdFile=BRD or <other BRD file path>] [wireframes=<wireframe names, numbers, or all>]'
 ---
 
-# Create Test Cases (Excel) from Jira, Confluence, a BRD File, and/or Wireframes
+# Create or Convert Test Cases (Excel)
 
-Use the provided Jira ticket (an issue key or a ticket link), Confluence page (a BRD or an acceptance-criteria page), BRD file (the project-level `business_requirements_document.md`), and/or wireframes (UI designs from the project-level `wireframes` folder) to retrieve the requirements, analyze their acceptance criteria, and create a separate Excel workbook of test cases for that work item in the `test cases` folder at the project root. Jira and Confluence are read with the Atlassian credentials in `atlassian.env` at the project root.
+Use the provided Jira ticket (an issue key or a ticket link), Confluence page (a BRD or an acceptance-criteria page), BRD file (the project-level `business_requirements_document.md`), and/or wireframes (UI designs from the project-level `wireframes` folder) to retrieve the requirements, analyze their acceptance criteria, and create a separate Excel workbook of test cases for that work item in the `test cases` folder at the project root. This skill also converts an existing test-case document or attached cases into the same workbook format without treating that document as a requirements source. Jira and Confluence are read with the Atlassian credentials in `atlassian.env` at the project root.
 
-Work through the steps in order: Connect to Atlassian (only when a Jira or Confluence source is involved), Gate 0 (retrieve and validate the sources), Gate 1 (design coverage), Gate 2 (create the workbook), Gate 3 (verify and report). Stop and ask the user whenever a step says to.
+For new cases from requirements, work through the steps in order: Connect to Atlassian (only when a Jira or Confluence source is involved), Gate 0 (retrieve and validate the sources), Gate 1 (design coverage), Gate 2 (create the workbook), Gate 3 (verify and report). For conversion, follow the conversion workflow below and apply the workbook layout, formatting, spreadsheet-safety, and verification rules. Use the companion [validation rules template](./references/validation-rules-template.md) to reconcile evidence and make unresolved rules visible; do not treat a blank or proposed template row as an approved requirement. Stop and ask the user whenever a step says to.
 
 ## When to Use
 
 - The user asks for test cases (or a test matrix) for a Jira ticket (key or link), a Confluence BRD, a Confluence acceptance-criteria page, the project BRD file, or UI wireframes.
 - The user wants test cases that trace back to numbered acceptance criteria (`AC-1`, `AC-2`, ...) with a coverage check, delivered as an Excel workbook.
+- The user asks to turn an existing test-case document, workbook, or attached/pasted cases into an Excel workbook.
 
 ## Input
 
-Provide a Jira ticket, one or more Confluence pages, a BRD file, wireframes, or any combination of them. At least one source is required. When more than one is provided, use them together.
+Provide a Jira ticket, one or more Confluence pages, a BRD file, wireframes, an existing test-case document/cases, or any combination appropriate to the requested task. At least one input is required. When generating or refreshing cases from requirements, use the provided requirement sources together. When converting existing cases, follow `Convert Existing Test Cases` and do not treat the case document as a requirements source.
 
 - **Jira ticket**: The Jira ticket, given as an issue key (for example, `ABC-123`) or a ticket link (for example, `https://<site>.atlassian.net/browse/ABC-123`). Optional when another source is provided. If several tickets are given, run the whole procedure once per ticket so that each gets its own workbook.
 - **Confluence page**: One or more Confluence pages that hold the BRD and/or acceptance criteria, given as a full page URL, a page ID, or `SPACE:Page Title`. Separate multiple pages with commas or new lines. Optional when another source is provided.
 - **BRD file**: The Business Requirements Document (BRD). The project-level BRD is `business_requirements_document.md` in the project root: write `BRD` to use it. To use a different BRD file, give its path (relative to the project root or absolute) or file name, or attach it to the chat, and put a name that contains spaces in quotes. Optional when another source is provided.
 - **Wireframes**: UI designs to use, read from the `wireframes` folder at the project root. Give one or more wireframe file names (with or without the extension, for example `03-search-customer-by-identifier`), wireframe numbers written as `wireframes=03,05`, or `all` for every wireframe in the folder. Separate multiple values with commas or new lines. Optional when another source is provided.
+- **Existing test cases**: An exact document, workbook, attachment, or pasted case set to convert to the standard Excel workbook. Optional source documents cited by those cases are not fetched unless the user requests new or refreshed cases.
+- **Validation rules**: A completed or partial [validation rules template](./references/validation-rules-template.md), pasted rule list, or supplied companion data may be used with the requirement sources. Treat it as evidence only when it is source-backed or user-confirmed; never turn unknowns, proposals, or inapplicable boundaries into assumed acceptance criteria.
 - Values come from the slash-command argument or the chat message (for example, `generate the test cases for https://<site>.atlassian.net/browse/ABC-123`), optionally prefixed with `jiraKey=` (or `jiraLink=`), `confluencePage=`, `brdFile=`, or `wireframes=`. Classify each by its form: `ABC-123` or a Jira ticket link (an Atlassian URL whose path or `selectedIssue=` parameter contains an issue key, such as `/browse/ABC-123`, `/issues/ABC-123`, or `?selectedIssue=ABC-123`) is Jira; a `/wiki/...` or `viewpage.action?pageId=...` URL, a numeric page ID, or `SPACE:Page Title` is Confluence; a document file path or name, an attached BRD file, or the word `BRD` on its own is a BRD file; the word `wireframes` or `UI designs`, a path under `wireframes/`, or a `.d2`, `.svg`, or image file name is a wireframe. A bare number is a Confluence page ID, so write a wireframe number as `wireframes=03`. If a value matches none of these forms, ask the user instead of guessing.
-- If no source is provided, ask the user for one before proceeding.
+- If neither a requirements source nor existing case content is provided, ask the user for one before proceeding.
+
+## Convert Existing Test Cases
+
+Use this workflow when the requested input is an existing test-case document or cases, rather than a request to generate or refresh cases from requirements.
+
+1. Read the entire exact source document or attachment as read-only. Determine the reference key from its explicit content or filename; ask the user if it is unclear. Do not fetch a cited Jira issue, Confluence page, or other linked source unless the user also requests new or refreshed cases.
+2. Transfer every existing case and acceptance criterion faithfully. Retain source IDs, titles, types, test data, preconditions, steps, expected results, AC references, priorities, and unresolved notes. Convert numbered steps to separate lines where possible without changing their meaning. Do not invent missing fields or requirements; record missing metadata as `Not provided`.
+3. Use the `Test Cases`, `Acceptance Criteria`, and `Sources` sheets and formatting defined in Gate 2. Calculate `Covered by` from the actual case references and verify it against any coverage table in the source. Record the actual case document as a source, including its original cited sources and any unverified details; never represent a cited Jira issue or other source as independently retrieved.
+4. If criteria or references are missing, ambiguous, or inconsistent, preserve the available content, flag the gap in `Sources` and in the completion report, and do not claim complete traceability.
+5. Check for an existing workbook before writing. If its criteria or sources differ, summarize the differences and ask the user before replacing it. Reopen the output and verify every source case and criterion was transferred, IDs and references are correct, and unresolved details are reported. Leave the source document unchanged.
 
 ## Connect to Atlassian (`atlassian.env`)
 
@@ -110,6 +123,16 @@ Read Jira and Confluence through the Atlassian connection described above. Read 
 - Do not infer details from the key, link, page title, file name, similar tickets or pages, source code, or assumptions.
 - If any source cannot be accessed (including when the Atlassian connection fails), ask the user to paste or attach its content (the ticket description, page text, or BRD text, including all acceptance criteria; for a wireframe, an exported image or a written description of its screens and states). Do not generate cases from incomplete or guessed content.
 
+**Validation and evidence rules**
+
+- Use the [validation rules template](./references/validation-rules-template.md) for a complex, boundary, security, API, or cross-field rule set. Classify each rule as `Confirmed`, `Proposed`, `Needs input`, `Conflict`, `Deferred`, or `Excluded`.
+- A confirmed rule must identify its exact source and expected observable outcome. A conflict or missing detail remains visible and does not justify silently choosing a source.
+- For confirmed field or control constraints, inventory presence/requiredness, data type and format, enum/pattern, empty and whitespace behavior, conditional presence, and source-defined minimum/maximum boundaries. For an inclusive confirmed maximum `M`, consider `M-1`, `M`, and `M+1` only when those values are representable and applicable; preserve an exclusive limit or precision exactly. Do not invent `null`, empty, or whitespace semantics where the source does not establish them.
+- Keep every negative or boundary case valid in every respect except the intended violation. A data value that is synthetically valid is not necessarily an existing resource or an authorized state unless the source or precondition confirms it.
+- Inventory confirmed success, alternate, error, and empty/loading state outcomes. Do not assert API status codes, UI messages, exact response values, navigation, or state changes unless a source explicitly establishes them or the user confirms them.
+- Preserve supplied case IDs and AC references during conversion. A supplied case is not evidence of a missing or conflicting requirement and never authorizes new invented coverage.
+- Reconcile every rule and proposed case into the template's inventory before Gate 1. Newly proposed cases beyond a supplied case set or source-backed matrix require explicit user scope approval unless the source itself already mandates that coverage.
+
 **Acceptance criteria**
 
 - Use explicit acceptance criteria (an acceptance-criteria section, checklist, table, or Given/When/Then statements) from any source as written.
@@ -127,6 +150,7 @@ Read Jira and Confluence through the Atlassian connection described above. Read 
 - Create test cases that collectively verify every acceptance criterion. Each case must reference one or more specific AC IDs, and every AC must have at least one case.
 - Split criteria into distinct test cases when they describe different outcomes, meaningful decision paths, or independently testable conditions. Do not create vague umbrella cases that leave parts of a criterion unchecked.
 - For each criterion, cover its required successful behavior and any explicitly stated validation, failure, boundary, or alternate-path behavior. Add relevant negative and edge cases only when supported by the Jira ticket, the Confluence page, the BRD file, the wireframes, or their linked requirements; do not make up rules or expected behavior.
+- Complete the [validation rules template](./references/validation-rules-template.md) where a criterion contains field/control constraints, boundaries, cross-field conditions, business rules, security rules, or ambiguous outcomes. List `Needs input` or `Conflict` items as blockers rather than silently omitting or guessing them.
 - Make each case independently executable and observable. Specify concrete preconditions, test data where determinable, numbered actions, and a measurable expected result for each important action. Avoid vague wording such as "verify it works" or "handle appropriately."
 - Use the provided Jira ticket, Confluence page, BRD file, and/or wireframes as the source of truth. Do not assume API routes, payload fields, response codes, UI details, authentication rules, or implementation behavior unless a source or linked authoritative requirement specifies them. Where a source is technology-neutral (as BRDs usually are), describe observable business behavior instead of implementation details.
 - When wireframes are a source, write steps and expected results in terms of what the wireframe shows: the screen, the field or control (by its marker, for example `[2]`), the screen state (for example `S2`), the message, and the navigation target. Cover each documented screen state that a criterion relies on. Use the sample values a wireframe lists as test data, and note any it marks as PROPOSED or unconfirmed. Do not assert layout, colors, alignment, or exact on-screen wording unless a source requires them: describe a message by its purpose, and quote it only when a source requires that exact text.
@@ -136,7 +160,8 @@ Read Jira and Confluence through the Atlassian connection described above. Read 
 ## Gate 2: Create the Test-Case Excel Workbook
 
 - If clarification is needed, do not present a guessed case as complete. List the unresolved AC (or the conflicting sources) and the specific question in a `## Clarifications Needed` section, then pause before writing a complete workbook.
-- Define `<REF-KEY>`: the Jira issue key when a ticket is provided; otherwise `CONF-<page ID>` of the primary Confluence page (the one holding the BRD or acceptance criteria, or the first one given if several qualify); otherwise `BRD-<file name>` of the BRD file, without its extension and with spaces replaced by hyphens (for example `BRD-business_requirements_document`); otherwise `UI-<file name>` of the wireframe, without its extension (for example `UI-03-search-customer-by-identifier`), or `UI-wireframes` when several wireframes or `all` are used.
+- If blocked and no workbook can be produced, return only the `## Clarifications Needed` section, listing each unresolved AC, conflicting source, or other blocker with the specific question or action needed to proceed.
+- Define `<REF-KEY>`: the Jira issue key when a ticket is provided; otherwise `CONF-<page ID>` of the primary Confluence page (the one holding the BRD or acceptance criteria, or the first one given if several qualify); otherwise `BRD-<file name>` of the BRD file, without its extension and with spaces replaced by hyphens (for example `BRD-business_requirements_document`); otherwise `UI-<file name>` of the wireframe, without its extension (for example `UI-03-search-customer-by-identifier`), or `UI-wireframes` when several wireframes or `all` are used; for conversion without a Jira key, use the reference key in the source document or filename and ask if it is unclear.
 - Write a separate Excel workbook at the project root: `test cases/<REF-KEY>.xlsx` (for example, `test cases/ABC-123.xlsx`, `test cases/CONF-123456789.xlsx` when only a Confluence page is provided, `test cases/BRD-business_requirements_document.xlsx` when only a BRD file is provided, or `test cases/UI-03-search-customer-by-identifier.xlsx` when only a wireframe is provided). Create the `test cases` folder if it does not exist.
 - Use the exact `<REF-KEY>` in the filename. Do not append the cases to the Jira ticket, the Confluence page, the BRD file, a wireframe, a feature file, or another story document, and do not change or delete other files in the `test cases` folder (an earlier `.md` file for the same key is left as it is and does not count as an existing workbook).
 - Before writing, check whether `test cases/<REF-KEY>.xlsx` already exists. If it does:
@@ -145,21 +170,23 @@ Read Jira and Confluence through the Atlassian connection described above. Read 
   - If the criteria or sources have changed (including a Jira ticket, Confluence page, BRD file, or wireframe being added or removed), summarize the additions, removals, and modifications and ask the user before replacing or changing existing cases. Do not silently overwrite prior work.
 - Create the workbook with these worksheets, in this order:
   1. `Test Cases`: one row per case, with the columns `ID`, `Title`, `Type`, `Preconditions / Test Data`, `Steps`, `Expected Result`, `AC Ref`, and `Priority`.
-     - `ID`: sequential, in the format `<REF-KEY>-TC-01`, `<REF-KEY>-TC-02`, and so on.
+     - `ID`: for new cases, sequential in the format `<REF-KEY>-TC-01`, `<REF-KEY>-TC-02`, and so on. For conversion, preserve each source case ID; only assign a new ID when the source has none, using the sequential format.
      - `Type`: a concise, specific type such as `Functional`, `Validation`, `Negative`, `Edge`, or `UI` (screen-level behavior taken from wireframes).
      - `Steps`: one numbered action per line inside the cell (`1. <action>`, `2. <action>`). `Expected Result`: the observable result, written as one `Step N: <result>` line per step when several steps have their own result.
      - `AC Ref`: the IDs of the acceptance criteria the case verifies, comma-separated (for example `AC-1, AC-3`). `Priority`: `High`, `Medium`, `Low`, or `TBD`.
   2. `Acceptance Criteria`: one row per criterion, with the columns `AC`, `Acceptance Criterion`, `Source`, and `Covered by`.
+     - `AC`: for new cases, assign `AC-1`, `AC-2`, and so on. For conversion, preserve the criterion IDs used in the source; if a criterion has no identifiable ID, record `Not provided` and flag the traceability gap rather than inventing a source reference.
      - `Acceptance Criterion`: the criterion, preserving its meaning.
-     - `Source`: `Jira <JIRA-KEY>`, `Confluence "<page title>", <section or requirement ID>`, `BRD file "<file name>", <section or requirement ID>`, or `Wireframe "<file name>", <screen state or field marker>`.
+     - `Source`: `Jira <JIRA-KEY>`, `Confluence "<page title>", <section or requirement ID>`, `BRD file "<file name>", <section or requirement ID>`, `Wireframe "<file name>", <screen state or field marker>`, or `Test-case document "<file name>", <section or case ID>`.
      - `Covered by`: the IDs of the test cases that verify it, comma-separated. This is the coverage check.
   3. `Sources`: the columns `Field` and `Value`, with one row for each of the following (repeat the row for each page, file, or wireframe, and write `None` for a source type that was not provided):
      - `Reference key`: `<REF-KEY>`.
-     - `Title`: the ticket summary, Confluence page title, BRD title, or wireframe title.
+     - `Title`: the ticket summary, Confluence page title, BRD title, wireframe title, or existing test-case document title.
      - `Jira issue`: `<JIRA-KEY> - <summary> (<issue type>, <status>, <link>)`, or `None`.
      - `Confluence page`: `<page title> (ID <page-id>, <version or last-modified date>, <URL>) - <BRD, Acceptance Criteria, or both>`, or `None`.
      - `BRD file`: `<file name> (<path>, <document title>, version <document version>, status <document status>, dated <document date>)`, or `None`.
      - `Wireframes`: `<file name> (<path>, <story, requirement, or contract the wireframe cites, if any>)`, or `None`.
+     - `Test-case document`: `<file name or description> (<path or attachment, document title/version if available>)`, or `None`.
      - `Generated`: `YYYY-MM-DD`.
      - `Notes`: anything a reader needs to know, such as requirement IDs the ticket cites from a BRD that was not provided, or items left out because a source marks them PROPOSED or TBD; `None` if there is nothing.
 - Format every sheet so that testers can use it: a bold header row with a fill color, wrapped text, top-aligned cells, a frozen header row, a filter on the header row, and usable column widths (for example `ID` 18, `Title` 40, `Preconditions / Test Data` 45, `Steps` 55, `Expected Result` 55). Do not merge cells and do not set fixed row heights. Store every value as plain text, never as a formula, macro, or hyperlink, even when it starts with `=`, `+`, `-`, or `@`, so that content from a ticket or page can never run as a formula.
@@ -171,10 +198,12 @@ Read Jira and Confluence through the Atlassian connection described above. Read 
 Before reporting completion, reopen the saved workbook with the spreadsheet library (do not assume the write succeeded because the script ran) and verify:
 
 - The file exists at `test cases/<REF-KEY>.xlsx` in the project root, opens without error, and has the `Test Cases`, `Acceptance Criteria`, and `Sources` sheets with the specified column headers.
-- Every acceptance criterion from every source used (Jira ticket, Confluence page, BRD file, and/or wireframes) is on the `Acceptance Criteria` sheet with its source, and has at least one test case in `Covered by`.
+- For new cases, every acceptance criterion from every source used (Jira ticket, Confluence page, BRD file, and/or wireframes) is on the `Acceptance Criteria` sheet with its source and at least one test case in `Covered by`. For conversion, verify coverage against the actual source case references and flag missing or unresolved references instead of claiming complete traceability.
 - The `Sources` sheet lists every source used.
 - Every test case references valid AC IDs, there are no duplicate test-case IDs, and each criterion's `Covered by` matches the cases that cite it.
 - Steps and expected results are specific, internally consistent, and do not claim behavior unsupported by the sources (including wireframe items marked PROPOSED, TBD, or assumed that no other source confirms).
 - No value from `atlassian.env` appears in the workbook, and the only new file in the project is the workbook (no scripts, data files, `package.json`, or `node_modules`).
+- Any complex validation-rule analysis used the [validation rules template](./references/validation-rules-template.md), with unknowns, conflicts, deferrals, and exclusions visible rather than silently converted into assumptions.
+- Every boundary or negative case remains source-backed and is valid in all respects except the intended confirmed violation; no invented API status, UI message, route, payload field, resource, or state is asserted.
 
 When complete, report the reference key, the sources used (Jira key and link, Confluence page titles, BRD file name, and/or wireframe file names), the output file path, and a brief coverage summary (the number of criteria and test cases, and any clarifications or assumptions). Mention it if a ticket belongs to a project other than the ones listed in `atlassian.env`, or if a connected Atlassian integration was used instead of `atlassian.env`. Do not paste the entire matrix into chat after saving it.

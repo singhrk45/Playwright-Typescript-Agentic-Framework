@@ -144,6 +144,19 @@ npm run test:debug
 
 ### Reports
 
+Reports are stored in the repository root:
+
+- HTML: `playwright-report/`
+- JUnit XML: `test-results/junit-report.xml`
+- Allure results: `allure-results/`
+
+Each test run replaces the previous HTML and JUnit reports and clears old Allure
+results before execution, including for a filtered run. Generating the Allure
+HTML report replaces `allure-report/`. Save any reports you need to keep before
+running tests or generating a new report. Do not run concurrent test executions
+that share these output directories. Test discovery with `--list` leaves the
+existing reports unchanged.
+
 ```bash
 npm run test:report
 npm run allure:generate

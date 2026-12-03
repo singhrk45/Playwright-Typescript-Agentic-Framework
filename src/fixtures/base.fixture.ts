@@ -2,6 +2,7 @@ import { test as base, expect, type APIRequestContext } from '@playwright/test';
 import { config } from '@config/env';
 import { UserApiClient } from '@api/clients/UserApiClient';
 import { QueryMnpApiClient } from '@api/clients/QueryMnpApiClient';
+import { DemoMemberApiClient } from '@api/clients/DemoMemberApiClient';
 
 /**
  * Shared fixtures for the automation framework.
@@ -11,6 +12,7 @@ export interface Fixtures {
   apiContext: APIRequestContext;
   userApiClient: UserApiClient;
   queryMnpApiClient: QueryMnpApiClient;
+  demoMemberApiClient: DemoMemberApiClient;
 }
 
 export const test = base.extend<Fixtures>({
@@ -40,6 +42,10 @@ export const test = base.extend<Fixtures>({
    */
   queryMnpApiClient: async ({ apiContext }, use) => {
     await use(new QueryMnpApiClient(apiContext));
+  },
+
+  demoMemberApiClient: async ({ apiContext }, use) => {
+    await use(new DemoMemberApiClient(apiContext));
   },
 });
 

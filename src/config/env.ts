@@ -30,6 +30,7 @@ const envSchema = z.object({
   MNP_API_BASE_URL: z.string().url(),
   MNP_API_KEY: z.string().min(1),
   MNP_COOKIE: z.string().default(''),
+  DEMO_API_BASE_URL: z.string().url().default('http://127.0.0.1:4180'),
 });
 
 export type Env = z.infer<typeof envSchema>;
