@@ -3,6 +3,7 @@ import { config } from '@config/env';
 import { UserApiClient } from '@api/clients/UserApiClient';
 import { QueryMnpApiClient } from '@api/clients/QueryMnpApiClient';
 import { DemoMemberApiClient } from '@api/clients/DemoMemberApiClient';
+import { GeocodingApiClient } from '@api/clients/GeocodingApiClient';
 
 /**
  * Shared fixtures for the automation framework.
@@ -13,6 +14,7 @@ export interface Fixtures {
   userApiClient: UserApiClient;
   queryMnpApiClient: QueryMnpApiClient;
   demoMemberApiClient: DemoMemberApiClient;
+  geocodingApiClient: GeocodingApiClient;
 }
 
 export const test = base.extend<Fixtures>({
@@ -46,6 +48,13 @@ export const test = base.extend<Fixtures>({
 
   demoMemberApiClient: async ({ apiContext }, use) => {
     await use(new DemoMemberApiClient(apiContext));
+  },
+
+  /**
+   * Geocoding API Client (QECOE-8947 sample live contract)
+   */
+  geocodingApiClient: async ({ apiContext }, use) => {
+    await use(new GeocodingApiClient(apiContext));
   },
 });
 

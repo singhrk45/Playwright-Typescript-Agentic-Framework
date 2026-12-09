@@ -36,6 +36,13 @@ Supplied case inventory and automation mapping (one row per source case):
   whether existing outputs need preservation before execution; confirm no concurrent run shares them>
 - Report results: <only outputs actually generated, with paths and generating commands; discovery and
   static checks leave existing reports unchanged and do not generate reports>
+- Jira Allure report handoff, when requested:
+  authorized run=<command, environment, case IDs, time, exit status and counts>;
+  Allure source=<current run's results and generated HTML path, generation command>;
+  safety=<sharing authorization, sensitive-data check or blocker>;
+  archive=<exact ZIP path in project-root allure-report-zips/, size, SHA-256,
+  complete inventory/content verification or blocker>;
+  handoff=<Orchestrator, not direct Jira upload>
 
 Shared error responses (define once, reference by ID):
 - E1: <HTTP status / confirmed response fields or sanitized body>

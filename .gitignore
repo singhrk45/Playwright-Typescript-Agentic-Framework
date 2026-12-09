@@ -11,6 +11,8 @@ dist/
 # Allure
 /allure-results/
 /allure-report/
+/allure-report-zips/*
+!/allure-report-zips/.gitkeep
 
 # Env — never commit real secrets
 atlassian.env

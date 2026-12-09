@@ -95,4 +95,12 @@ Workbook verification:
 - `Covered by` matches the actual AC references in `Test Cases`.
 - Total source cases/criteria account for all supplied items or report omissions and reasons.
 - Existing workbook differences, if any, were compared and user-approved before replacement.
+
+Automation-status update (when requested):
+- Exact workbook path and API agent case-by-case report:
+- Case ID / implementation and verification evidence / Yes or No / evidence-backed note:
+- Unmatched IDs or missing evidence and blocker:
+- Only Automated (Yes/No) and Notes changed; other workbook content preserved:
+- Saved workbook reopened and verified; exact path returned to Orchestrator:
+- Jira upload and Allure ZIP remain outside the writer's ownership:
 ```

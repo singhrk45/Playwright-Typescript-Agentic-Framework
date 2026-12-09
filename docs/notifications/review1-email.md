@@ -72,8 +72,11 @@ above, obtain approval before sending.
    approved deferred/excluded/out-of-scope cases in the workbook and notification
    context; never claim coverage beyond the implemented and executed scope.
    Obtain explicit authorization for the target environment and scenarios before
-   execution. Offline checks, test discovery, and mocked unit tests are not a
-   substitute for the authorized target API execution.
+   execution. A user's request to perform the complete Jira workflow authorizes
+   execution only for the exact source-defined target and scenarios; it does not
+   authorize additional cases or environments. Offline checks, test discovery,
+   and mocked unit tests are not a substitute for the authorized target API
+   execution.
 2. Execute the exact approved scope using the existing Playwright HTML and JSON
    reporters. Do not use `--list` or override the reporters. The default outputs
    are `playwright-report` and `test-results/run-results.json`. Preserve these
@@ -81,12 +84,27 @@ above, obtain approval before sending.
    scope, exit status, and counts, not an unrelated green report. Runs must be
    current (within 24 hours); request a newly authorized run rather than changing
    timestamps to bypass validation.
-3. Update and verify the workbook, upload it to the supplied Jira ticket, and
-   verify that exact attachment. Check attachments for sensitive data and confirm
+3. Update and verify the workbook. In the combined workflow, have Jira Management
+   upload the verified workbook and the separately packaged, verified Allure HTML
+   report ZIP to the supplied Jira ticket, and verify each exact attachment.
+   After both attachments are verified, Jira Management applies and reads back
+   the workflow's completion status: exact configured `In Progress/Pending Confirmation`,
+   otherwise preferably `Pending Confirmation`, then `In Progress`, using only an
+   available direct transition under its workflow safeguards. An explicit target
+   or instruction to preserve status takes precedence. If the required transition
+   is blocked or unverified, report partial delivery and do not send a success
+   notification. This is a combined-workflow caller prerequisite; the standalone
+   notification command does not query or change Jira status.
+   The automation agent packages the Allure report after the authorized successful
+   run in the project-root `allure-report-zips/` folder and passes it to the
+   orchestrator; the Jira agent owns the uploads. The folder's generated contents
+   are ignored by Git and must be protected as potentially sensitive.
+   Check attachments for sensitive data and confirm
    recipient authorization. Record exclusions honestly; a green subset is not
    proof that all requested cases were automated. The final workbook must match
    the verified Jira attachment. If redaction or other edits are needed, reverify
-   and upload the final version before email. Obtain clarification if data-sharing
+   and upload the final version before email. If either attachment is missing or
+   unverified, block the combined workflow's notification. Obtain clarification if data-sharing
    scope is unclear.
 4. Create `.review1-notifications\manifest.json` (local/ignored), for example:
 
@@ -114,6 +132,9 @@ are the caller's evidence-backed attestations: the sender does **not**
 independently authenticate to Jira, verify execution authorization, inspect workbook
 case coverage, or prove that the workbook matches the remote attachment. Those
 checks remain mandatory caller responsibilities (the orchestrator, developer, or CI workflow).
+The existing manifest carries the workbook attachment URL and does not independently
+verify the separate Allure ZIP upload; the combined workflow's caller must verify
+both Jira attachments before asserting `jiraUploadVerified`.
 
 5. Validate without network access or sending, then send:
 
@@ -126,7 +147,8 @@ Subject: `Review 1 - Test cases generated for <feature> and automated`.
 The body includes the feature, Jira key, run timestamp, passing count, and verified
 workbook attachment URL. Attachments are the updated Excel workbook and a ZIP of
 the **entire** Playwright HTML report directory, including its supporting files.
-The sender does not rerun tests or upload to Jira.
+This email ZIP is not the Allure ZIP uploaded to Jira. The sender does not rerun
+tests or upload to Jira.
 
 6. Report the returned status, ZIP path, and receipt path. Missing configuration,
    failed gates, validation errors, oversized attachments, or upload/execution

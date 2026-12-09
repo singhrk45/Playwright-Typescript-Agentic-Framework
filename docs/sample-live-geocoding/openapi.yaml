@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: Live place lookup - sample contract
+  version: 1.0.0
+  description: >-
+    A narrow consumer sample for the four scenarios in acceptance-criteria.md,
+    not an official or complete Open-Meteo specification. Place data and service
+    behavior may change. The field presence in this schema describes the sample
+    expectations, not a guarantee for every place returned by the provider.
+  termsOfService: https://open-meteo.com/en/terms
+externalDocs:
+  description: Provider geocoding documentation
+  url: https://open-meteo.com/en/docs/geocoding-api
+servers:
+  - url: https://geocoding-api.open-meteo.com
+security: []
+paths:
+  /v1/search:
+    get:
+      operationId: searchPlaces
+      summary: Search for a place by name
+      description: >-
+        This sample covers only the four documented inputs. Empty results may
+        be represented by an absent results property or an empty array.
+      parameters:
+        - in: query
+          name: name
+          required: true
+          schema:
+            type: string
+            enum: [Singapore, S, zzzxxyyzzzyyxw]
+          description: The place name or search term for the sample scenarios.
+        - in: query
+          name: count
+          required: true
+          schema:
+            type: integer
+            enum: [1, 2]
+          description: Maximum number of results for the sample scenarios.
+        - in: query
+          name: language
+          required: true
+          schema:
+            type: string
+            enum: [en]
+        - in: query
+          name: format
+          required: true
+          schema:
+            type: string
+            enum: [json]
+      responses:
+        '200':
+          description: >-
+            Search completed. See the acceptance criteria for scenario-specific
+            result counts and field assertions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, latitude, longitude]
+                      properties:
+                        name:
+                          type: string
+                          minLength: 1
+                        latitude:
+                          type: number
+                          minimum: -90
+                          maximum: 90
+                        longitude:
+                          type: number
+                          minimum: -180
+                          maximum: 180
+                        country_code:
+                          type: string
+                additionalProperties: true
+              example:
+                results:
+                  - name: Singapore
+                    latitude: 1.28967
+                    longitude: 103.85007
+                    country_code: SG
+                generationtime_ms: 0.08

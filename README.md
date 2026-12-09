@@ -188,6 +188,8 @@ Reports are stored in the repository root:
 - JUnit XML: `test-results/junit-report.xml`
 - Allure results: `allure-results/`
 - Allure HTML: `allure-report/` (generated automatically after each actual run)
+- Allure ZIPs for the Jira delivery workflow: `allure-report-zips/` (created
+  by the automation agent after authorized execution; generated files are Git-ignored)
 
 The framework invokes Allure's Java CLI directly using the installed
 `allure-commandline` distribution, without its batch/shell launcher. Install a

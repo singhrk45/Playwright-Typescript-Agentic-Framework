@@ -10,6 +10,12 @@ export interface RequestOptions {
   data?: unknown;
 }
 
+export interface ApiResponseWithMetadata<T> {
+  status: number;
+  contentType: string | null;
+  body: T;
+}
+
 /**
  * Base API client for all API services.
  */
@@ -35,6 +41,41 @@ export class BaseApiClient {
     );
     const response = await this.request.get(url, { headers: options?.headers, params: options?.params });
     return this.parse(response, schema, 'GET', url, startTime);
+  }
+
+  /**
+   * GET that also returns the HTTP status and content-type alongside the
+   * parsed body, for contracts whose acceptance criteria assert the response
+   * status/content-type as an independent oracle from the body fields.
+   */
+  protected async getWithMetadata<T>(
+    url: string,
+    schema: ZodSchema<T>,
+    options?: RequestOptions,
+  ): Promise<ApiResponseWithMetadata<T>> {
+    const startTime = Date.now();
+    FrameworkLogger.apiRequest('GET', url, undefined, options?.params, options?.headers);
+    await allure.attachment(
+      `GET ${redactUrl(url)} - Request`,
+      JSON.stringify(
+        {
+          method: 'GET',
+          url: redactUrl(url),
+          headers: redactSensitiveData(options?.headers ?? {}),
+          queryParams: redactQueryParams(options?.params) ?? {},
+        },
+        null,
+        2,
+      ),
+      'application/json',
+    );
+    const response = await this.request.get(url, { headers: options?.headers, params: options?.params });
+    const body = await this.parse(response, schema, 'GET', url, startTime);
+    return {
+      status: response.status(),
+      contentType: response.headers()['content-type'] ?? null,
+      body,
+    };
   }
 
   protected async post<T>(

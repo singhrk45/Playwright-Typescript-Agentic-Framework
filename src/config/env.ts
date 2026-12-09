@@ -32,6 +32,12 @@ const envSchema = z.object({
   MNP_API_KEY: z.string().min(1),
   MNP_COOKIE: z.string().default(''),
   DEMO_API_BASE_URL: z.string().url().default('http://127.0.0.1:4180'),
+
+  // ==========================================================
+  // Geocoding API (sample live contract, no authentication)
+  // ==========================================================
+
+  GEOCODING_API_BASE_URL: z.string().url().default('https://geocoding-api.open-meteo.com'),
 });
 
 export type Env = z.infer<typeof envSchema>;
