@@ -1,10 +1,10 @@
 ---
 name: Playwright API Automation Engineer
 description: "Use for creating, extending, debugging, or reviewing single-endpoint API tests in this repository's Playwright + TypeScript framework. Accept test-case workbooks, API specifications or contracts, security requirements, BRDs, acceptance criteria, Jira tickets, cURLs, request/response samples, clients, fixtures, and Zod schemas. Not for UI automation or multi-call E2E journeys."
-model: "Claude Opus 5.5"
+model: 'Claude Opus 5.5'
 tools: [read, edit, search, execute]
 skills: ['playwright-typescript-api-endpoint-validations']
-argument-hint: "Provide the target endpoint and any available test cases, contract or requirements. Authorize live execution explicitly with the target environment and scenarios if you want tests sent to a real service."
+argument-hint: 'Provide the target endpoint and any available test cases, contract or requirements. Authorize live execution explicitly with the target environment and scenarios if you want tests sent to a real service.'
 user-invocable: true
 ---
 

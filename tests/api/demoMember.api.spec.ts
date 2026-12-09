@@ -1,5 +1,9 @@
 import { test, expect } from '@fixtures/base.fixture';
-import { CreateMemberResponseSchema, ErrorResponseSchema, ValidationErrorSchema } from '@api/models/demoMember.model';
+import {
+  CreateMemberResponseSchema,
+  ErrorResponseSchema,
+  ValidationErrorSchema,
+} from '@api/models/demoMember.model';
 
 const jsonHeaders = (token?: string): Record<string, string> => {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
@@ -29,7 +33,10 @@ async function parseError(response: import('@playwright/test').APIResponse) {
   return parsed.data;
 }
 
-async function expectSuccess(response: import('@playwright/test').APIResponse, expected: { fullName: string; email: string }) {
+async function expectSuccess(
+  response: import('@playwright/test').APIResponse,
+  expected: { fullName: string; email: string },
+) {
   expect(response.status()).toBe(201);
   const parsed = CreateMemberResponseSchema.safeParse(await response.json());
   expect(parsed.success).toBe(true);
@@ -63,29 +70,47 @@ test.describe('DEMO-101 POST /demo/v1/members', () => {
   });
 
   test('DEMO-API-004 / TC-04 - Missing bearer token', async ({ demoMemberApiClient }) => {
-    const response = await demoMemberApiClient.postMember({ fullName: 'Jamie Example', email: uniqueEmail(4) }, jsonHeaders());
+    const response = await demoMemberApiClient.postMember(
+      { fullName: 'Jamie Example', email: uniqueEmail(4) },
+      jsonHeaders(),
+    );
     expect(response.status()).toBe(401);
     expect((await parseError(response)).code).toBe('AUTH_REQUIRED');
   });
 
   test('DEMO-API-005 / TC-05 - Invalid bearer token', async ({ demoMemberApiClient }) => {
-    const response = await demoMemberApiClient.postMember({ fullName: 'Jamie Example', email: uniqueEmail(5) }, jsonHeaders('invalid-demo-token-not-authorized'));
+    const response = await demoMemberApiClient.postMember(
+      { fullName: 'Jamie Example', email: uniqueEmail(5) },
+      jsonHeaders('invalid-demo-token-not-authorized'),
+    );
     expect(response.status()).toBe(401);
     expect((await parseError(response)).code).toBe('INVALID_TOKEN');
   });
 
   test('DEMO-API-006 / TC-06 - Missing fullName', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ email: uniqueEmail(6) }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember({ email: uniqueEmail(6) }, jsonHeaders(requireBearerToken())),
+    );
     expect(body.fields).toContainEqual({ field: 'fullName', code: 'REQUIRED' });
   });
 
   test('DEMO-API-007 / TC-07 - Empty fullName', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: '', email: uniqueEmail(7) }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember(
+        { fullName: '', email: uniqueEmail(7) },
+        jsonHeaders(requireBearerToken()),
+      ),
+    );
     expect(body.fields).toContainEqual({ field: 'fullName', code: 'INVALID_VALUE' });
   });
 
   test('DEMO-API-008 / TC-08 - Whitespace-only fullName', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: '   ', email: uniqueEmail(8) }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember(
+        { fullName: '   ', email: uniqueEmail(8) },
+        jsonHeaders(requireBearerToken()),
+      ),
+    );
     expect(body.fields).toContainEqual({ field: 'fullName', code: 'INVALID_VALUE' });
   });
 
@@ -97,42 +122,73 @@ test.describe('DEMO-101 POST /demo/v1/members', () => {
   });
 
   test('DEMO-API-010 / TC-10 - 81-character fullName rejected', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: 'A'.repeat(81), email: uniqueEmail(10) }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember(
+        { fullName: 'A'.repeat(81), email: uniqueEmail(10) },
+        jsonHeaders(requireBearerToken()),
+      ),
+    );
     expect(body.fields).toContainEqual({ field: 'fullName', code: 'TOO_LONG' });
   });
 
   test('DEMO-API-011 / TC-11 - Missing email', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: 'Jamie Example' }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember({ fullName: 'Jamie Example' }, jsonHeaders(requireBearerToken())),
+    );
     expect(body.fields).toContainEqual({ field: 'email', code: 'REQUIRED' });
   });
 
   test('DEMO-API-012 / TC-12 - Malformed email', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: 'Jamie Example', email: 'not-an-email' }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember(
+        { fullName: 'Jamie Example', email: 'not-an-email' },
+        jsonHeaders(requireBearerToken()),
+      ),
+    );
     expect(body.fields).toContainEqual({ field: 'email', code: 'INVALID_FORMAT' });
   });
 
   test('DEMO-API-013 / TC-13 - Email longer than 254 characters', async ({ demoMemberApiClient }) => {
     const email = 'a'.repeat(242) + '@example.test';
     expect(email.length).toBe(255);
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: 'Jamie Example', email }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember(
+        { fullName: 'Jamie Example', email },
+        jsonHeaders(requireBearerToken()),
+      ),
+    );
     expect(body.fields).toContainEqual({ field: 'email', code: 'TOO_LONG' });
   });
 
   test('DEMO-API-014 / TC-14 - Malformed optional phone', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: 'Jamie Example', email: uniqueEmail(14), phone: '12345' }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember(
+        { fullName: 'Jamie Example', email: uniqueEmail(14), phone: '12345' },
+        jsonHeaders(requireBearerToken()),
+      ),
+    );
     expect(body.fields).toContainEqual({ field: 'phone', code: 'INVALID_FORMAT' });
   });
 
   test('DEMO-API-016 / TC-16 - Unsupported request media type', async ({ demoMemberApiClient }) => {
     const body = JSON.stringify({ fullName: 'Jamie Example', email: uniqueEmail(16) });
-    const headers = { 'Content-Type': 'text/plain', Accept: 'application/json', Authorization: 'Bearer ' + requireBearerToken() };
+    const headers = {
+      'Content-Type': 'text/plain',
+      Accept: 'application/json',
+      Authorization: 'Bearer ' + requireBearerToken(),
+    };
     const response = await demoMemberApiClient.postMember(body, headers);
     expect(response.status()).toBe(415);
     expect((await parseError(response)).code).toBe('UNSUPPORTED_MEDIA_TYPE');
   });
 
   test('DEMO-API-017 / TC-17 - Unknown request property', async ({ demoMemberApiClient }) => {
-    const body = await parseValidation(await demoMemberApiClient.postMember({ fullName: 'Jamie Example', email: uniqueEmail(17), unexpectedField: 'test' }, jsonHeaders(requireBearerToken())));
+    const body = await parseValidation(
+      await demoMemberApiClient.postMember(
+        { fullName: 'Jamie Example', email: uniqueEmail(17), unexpectedField: 'test' },
+        jsonHeaders(requireBearerToken()),
+      ),
+    );
     expect(body.fields).toContainEqual({ field: 'unexpectedField', code: 'UNKNOWN_FIELD' });
   });
 });

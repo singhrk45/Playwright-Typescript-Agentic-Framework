@@ -12,14 +12,14 @@ const __dirname = path.dirname(__filename);
 // -----------------------------------------------------------------------------
 // Load Environment Variables
 // -----------------------------------------------------------------------------
+loadEnv({
+  path: path.resolve(__dirname, '.env'),
+});
+
 const testEnv = process.env.TEST_ENV ?? 'nonprod';
 
 loadEnv({
   path: path.resolve(__dirname, `src/config/env/.env.${testEnv}`),
-});
-
-loadEnv({
-  path: path.resolve(__dirname, '.env'),
 });
 
 process.env.DEMO_API_BASE_URL = 'http://127.0.0.1:4180';
@@ -67,6 +67,8 @@ export default defineConfig({
         ['html', { outputFolder: 'playwright-report', open: 'never' }],
         ['allure-playwright', { resultsDir: path.resolve(__dirname, 'allure-results') }],
         ['junit', { outputFile: 'test-results/junit-report.xml' }],
+        ['json', { outputFile: 'test-results/run-results.json' }],
+        ['./src/reporting/allure-html-reporter.mjs'],
       ],
 
   use: {

@@ -26,8 +26,12 @@
     "format": "node ./node_modules/prettier/bin/prettier.cjs --write .",
     "format:check": "node ./node_modules/prettier/bin/prettier.cjs --check .",
     "prepare": "node -e \"console.log('Skipping Husky')\"",
-    "allure:generate": "allure generate ./allure-results --clean -o ./allure-report",
-    "allure:open": "allure open ./allure-report"
+    "allure:generate": "node ./scripts/allure.mjs generate",
+    "allure:open": "node ./scripts/allure.mjs open",
+    "test:allure": "node --test ./scripts/allure.test.mjs",
+    "notify:review1": "node ./scripts/notifications/send-review1-email.mjs",
+    "notify:review1:check": "node ./scripts/notifications/send-review1-email.mjs --dry-run",
+    "test:notification": "node --test ./scripts/notifications/send-review1-email.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -40,6 +44,7 @@
     "dotenv": "^17.4.2",
     "eslint": "^10.8.1",
     "eslint-config-prettier": "^10.1.8",
+    "fflate": "^0.8.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.3.0",
     "prettier": "^3.9.6",

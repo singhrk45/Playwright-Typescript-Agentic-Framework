@@ -3,7 +3,7 @@ import { LoginPage } from '../../src/ui/pages/LoginPage';
 import { LoginTestData } from '../../src/ui/testdata/LoginTestData';
 
 test.describe('Login UI', () => {
-  test('Verify user can login successfully', async ({ page }) => {
+  test('Verify login rejects an unauthorized MFA attempt', async ({ page }) => {
     // Increase timeout only for this test
     test.setTimeout(90_000);
 

@@ -5,14 +5,14 @@ export class UserBuilder {
   private readonly request: CreateUserRequest;
 
   constructor() {
-    const timestamp = Date.now();
+    const email = `test${faker.string.uuid()}@yopmail.com`;
 
     this.request = {
-      userId: `test${timestamp}@yopmail.com`,
+      userId: email,
       mobile: '65-98988909',
-      email: 'test145377@yopmail.com',
+      email,
       attributes: {
-        uid: 'test145377@yopmail.com',
+        uid: email,
       },
     };
   }

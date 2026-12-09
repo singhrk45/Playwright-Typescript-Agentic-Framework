@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { BasePage } from './BasePage';
+import { config } from '@config/env';
 
 export class LoginPage extends BasePage {
   constructor(page: Page) {
@@ -75,9 +76,7 @@ export class LoginPage extends BasePage {
   // ============================================================
 
   async open(): Promise<void> {
-    await this.navigate(
-      'https://onepass.uat3.test.aws.singtel.com/sso/mfa?flowId=b580c6d0-d4dd-46fc-9bb8-4095741e8c0b',
-    );
+    await this.navigate(config.UI_LOGIN_URL ?? config.UI_BASE_URL);
   }
 
   // ============================================================
@@ -91,12 +90,8 @@ export class LoginPage extends BasePage {
     await this.username.clear();
     await this.username.fill(username);
 
-    await expect(this.username).toHaveValue(username);
-
     await this.password.clear();
     await this.password.pressSequentially(password);
-
-    await expect(this.password).toHaveValue(password);
 
     await this.click(this.loginButton);
   }

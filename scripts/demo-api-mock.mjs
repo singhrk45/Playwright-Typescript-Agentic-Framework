@@ -21,7 +21,10 @@ const server = http.createServer((request, response) => {
   }
 
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
-    sendJson(response, 415, { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content type must be application/json' });
+    sendJson(response, 415, {
+      code: 'UNSUPPORTED_MEDIA_TYPE',
+      message: 'Content type must be application/json',
+    });
     return;
   }
 
@@ -37,7 +40,9 @@ const server = http.createServer((request, response) => {
 
   let rawBody = '';
   request.setEncoding('utf8');
-  request.on('data', (chunk) => { rawBody += chunk; });
+  request.on('data', (chunk) => {
+    rawBody += chunk;
+  });
   request.on('end', () => {
     let body;
     try {
@@ -52,7 +57,9 @@ const server = http.createServer((request, response) => {
     }
 
     const fields = [];
-    const unknownFields = Object.keys(body).filter((key) => !['fullName', 'email', 'phone', 'marketingOptIn'].includes(key));
+    const unknownFields = Object.keys(body).filter(
+      (key) => !['fullName', 'email', 'phone', 'marketingOptIn'].includes(key),
+    );
 
     for (const field of unknownFields) {
       fields.push({ field, code: 'UNKNOWN_FIELD' });
@@ -77,7 +84,10 @@ const server = http.createServer((request, response) => {
       fields.push({ field: 'email', code: 'INVALID_FORMAT' });
     }
 
-    if (Object.hasOwn(body, 'phone') && (typeof body.phone !== 'string' || !/^\+[1-9]\d{1,14}$/.test(body.phone))) {
+    if (
+      Object.hasOwn(body, 'phone') &&
+      (typeof body.phone !== 'string' || !/^\+[1-9]\d{1,14}$/.test(body.phone))
+    ) {
       fields.push({ field: 'phone', code: 'INVALID_FORMAT' });
     }
 

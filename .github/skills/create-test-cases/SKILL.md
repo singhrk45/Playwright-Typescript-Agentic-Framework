@@ -45,11 +45,11 @@ Do this first whenever a Jira ticket or a Confluence page has to be read, whethe
 
 **Settings.** `atlassian.env` is at the project root and holds `KEY=VALUE` lines (ignore blank lines and `#` comments, and strip an optional `export ` prefix and surrounding quotes):
 
-| Variable | Use |
-|----------|-----|
-| `ATLASSIAN_URL` | Required. Site base URL, for example `https://<site>.atlassian.net` (drop any trailing `/`) |
-| `ATLASSIAN_EMAIL` | Required. Account email, used as the Basic-authentication user name |
-| `ATLASSIAN_TOKEN` | Required. Atlassian API token, used as the Basic-authentication password |
+| Variable                                                       | Use                                                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `ATLASSIAN_URL`                                                | Required. Site base URL, for example `https://<site>.atlassian.net` (drop any trailing `/`)                                           |
+| `ATLASSIAN_EMAIL`                                              | Required. Account email, used as the Basic-authentication user name                                                                   |
+| `ATLASSIAN_TOKEN`                                              | Required. Atlassian API token, used as the Basic-authentication password                                                              |
 | `ATLASSIAN_PROJECT_IDENTITY`, `ATLASSIAN_PROJECT_NOTIFICATION` | Jira project keys this team works in. Informational only: a ticket from another project is still processed, with a note in the report |
 
 **Rules**

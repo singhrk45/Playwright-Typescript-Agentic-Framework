@@ -6,6 +6,7 @@ import { z } from 'zod';
 const envSchema = z.object({
   API_BASE_URL: z.string().url(),
   UI_BASE_URL: z.string().url(),
+  UI_LOGIN_URL: z.string().url().optional(),
 
   AUTH_USERNAME: z.string().min(1),
   AUTH_PASSWORD: z.string().min(1),

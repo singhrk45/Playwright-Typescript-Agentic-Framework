@@ -42,10 +42,7 @@ setup('authenticate via API and persist storage state', async ({ apiContext }) =
   });
 
   if (!response.ok()) {
-    const errorBody = await response.text();
-    throw new Error(
-      `Auth setup failed: login API returned ${response.status()} - ${errorBody || 'unknown error'}`,
-    );
+    throw new Error(`Auth setup failed: login API returned ${response.status()}`);
   }
 
   await apiContext.storageState({
