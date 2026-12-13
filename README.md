@@ -1,4 +1,4 @@
-# Singtel Playwright + TypeScript Framework
+Playwright + TypeScript Framework
 
 A unified API + UI + E2E automation framework built with Playwright and TypeScript.
 It is structured to support browser automation, API validation, shared fixtures, auth reuse, and environment-based execution for real test targets.
@@ -284,3 +284,4 @@ From this project state:
 - [.gitignore](.gitignore) protects secrets, auth state, and generated output.
 
 This framework is intended to be a clean, reusable automation foundation for real app testing, not just a demo project.
+=======
